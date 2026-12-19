@@ -463,9 +463,9 @@ function getStructure(data){
  const recent=data.slice(-12);
  return {
   low:Math.min(...recent.map(x=>x.low)),
-  high:Math.max(...recent.map(x=>x.high))
-}
-
+  high:Math.max(...recent.map(x=>x.high)) };
+ }; 
+ }
 /* =========================
    ساخت تحلیل
 ========================= */
