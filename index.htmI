@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Trader Pro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d14;color:#eee;font-family:tahoma,Arial}
+header{padding:22px 16px;background:#111925;border-bottom:1px solid #c9a43c}
+.logo{font-size:25px;font-weight:bold;color:#e5bd52}
+.sub{font-size:12px;color:#aaa;margin-top:8px}
+.container{padding:15px;max-width:850px;margin:auto}
+.card{background:#121c29;border:1px solid #263448;border-radius:13px;padding:16px;margin-bottom:14px}
+h3{margin:0 0 15px;color:#e5bd52}
+.status{color:#36d995;font-size:12px}
+.coin{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #283342}
+.coin:last-child{border:0}
+.price{font-weight:bold;font-size:17px}
+.muted{font-size:11px;color:#9aa7b8;margin-top:6px}
+button,select{background:#202d40;color:white;border:1px solid #45566d;padding:12px;border-radius:8px;font-size:14px}
+button{background:#b18b2c;color:#090d14;font-weight:bold;cursor:pointer}
+select{width:100%;margin-bottom:12px}
+.signal{font-size:23px;font-weight:bold;text-align:center;padding:15px}
+.buy{color:#36d995}
+.sell{color:#ff6262}
+.wait{color:#e5bd52}
+.row{display:flex;justify-content:space-between;margin:13px 0;font-size:13px}
+footer{text-align:center;color:#718096;padding:20px;font-size:11px}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">⚡ AI TRADER PRO</div>
+<div class="sub">SMART MARKET ANALYSIS • نسخه 1.0</div>
+<div class="sub status" id="connection">● در حال اتصال به بازار...</div>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h3>📊 بازار ارزهای دیجیتال</h3>
+<div id="prices">در حال دریافت قیمت‌ها...</div>
+</div>
+
+<div class="card">
+<h3>🤖 تحلیل هوشمند بازار</h3>
+<select id="symbol">
+<option value="BTCUSDT">Bitcoin (BTC)</option>
+<option value="ETHUSDT">Ethereum (ETH)</option>
+<option value="SOLUSDT">Solana (SOL)</option>
+</select>
+<select id="interval">
+<option value="15m">۱۵ دقیقه</option>
+<option value="1h" selected>۱ ساعت</option>
+<option value="4h">۴ ساعت</option>
+<option value="1d">روزانه</option>
+</select>
+<button onclick="analyze()" style="width:100%">شروع تحلیل هوشمند</button>
+<div id="result" style="margin-top:15px">
+<div class="signal wait">منتظر تحلیل...</div>
+</div>
+</div>
+
+<div class="card">
+<h3>🛡️ مدیریت سرمایه</h3>
+<div class="row"><span>ریسک پیشنهادی هر معامله</span><b>۱٪</b></div>
+<div class="row"><span>نسبت ریسک به بازده</span><b>۱ به ۲</b></div>
+<div class="row"><span>تعداد معاملات همزمان</span><b>حداکثر ۲</b></div>
+<div class="muted">مدیریت سرمایه پیشنهادی است و تضمین‌کننده سود نیست.</div>
+</div>
+
+<div class="card">
+<h3>📡 وضعیت سیستم</h3>
+<div class="row"><span>اتصال اینترنت</span><b id="net">بررسی نشده</b></div>
+<div class="row"><span>منبع اطلاعات</span><b>Binance API</b></div>
+<div class="row"><span>موتور تحلیل</span><b>EMA + RSI</b></div>
+<div class="row"><span>نسخه</span><b>1.0 PRO</b></div>
+</div>
+
+</div>
+
+<footer>AI TRADER PRO © 2026 | ابزار تحلیل بازار</footer>
+
+<script>
+const api="https://api.binance.com/api/v3";
+
+function money(n){
+return Number(n).toLocaleString('en-US',{
+maximumFractionDigits:4
+});
+}
+
+async function loadPrices(){
+const box=document.getElementById("prices");
+try{
+const symbols=["BTCUSDT","ETHUSDT","SOLUSDT"];
+const names={BTCUSDT:"₿ Bitcoin",ETHUSDT:"Ξ Ethereum",SOLUSDT:"◎ Solana"};
+let html="";
+for(const s of symbols){
+const r=await fetch(api+"/ticker/24hr?symbol="+s);
+if(!r.ok)throw Error();
+const d=await r.json();
+const change=Number(d.priceChangePercent);
+html+=`
+<div class="coin">
+<div><b>${names[s]}</b>
+<div class="muted">حجم معاملات ۲۴ ساعت</div></div>
+<div style="text-align:left">
+<div class="price">$${money(d.lastPrice)}</div>
+<div style="color:${change>=0?'#36d995':'#ff6262'};font-size:12px">
+${change.toFixed(2)}%
+</div>
+</div>
+</div>`;
+}
+box.innerHTML=html;
+document.getElementById("connection").innerText="● اتصال برقرار است";
+document.getElementById("net").innerText="متصل";
+}catch(e){
+box.innerHTML="دریافت اطلاعات ناموفق بود. اتصال اینترنت یا دسترسی به API را بررسی کن.";
+document.getElementById("connection").innerText="● اتصال برقرار نیست";
+document.getElementById("net").innerText="قطع";
+}
+}
+
+function ema(data,period){
+let k=2/(period+1);
+let val=data.slice(0,period).reduce((a,b)=>a+b,0)/period;
+for(let i=period;i<data.length;i++){
+val=data[i]*k+val*(1-k);
+}
+return val;
+}
+
+function rsi(data){
+let gains=0,losses=0;
+for(let i=data.length-15;i<data.length-1;i++){
+let diff=data[i+1]-data[i];
+if(diff>0)gains+=diff;
+else losses-=diff;
+}
+let avgGain=gains/14;
+let avgLoss=losses/14;
+if(avgLoss===0)return 100;
+return 100-(100/(1+avgGain/avgLoss));
+}
+
+async function analyze(){
+const result=document.getElementById("result");
+const symbol=document.getElementById("symbol").value;
+const interval=document.getElementById("interval").value;
+
+result.innerHTML="در حال بررسی نمودار و محاسبه اندیکاتورها...";
+
+try{
+const response=await fetch(
+api+"/klines?symbol="+symbol+"&interval="+interval+"&limit=100"
+);
+if(!response.ok)throw Error();
+
+const candles=await response.json();
+const closes=candles.map(x=>Number(x[4]));
+const current=closes[closes.length-1];
+const e9=ema(closes,9);
+const e21=ema(closes,21);
+const strength=rsi(closes);
+
+let score=0;
+if(e9>e21)score++;
+else score--;
+
+if(current>e9)score++;
+else score--;
+
+if(strength>50 && strength<70)score++;
+if(strength<50 && strength>30)score--;
+
+let signal="صبر";
+let cls="wait";
+
+if(score>=2 && strength<70){
+signal="خرید";
+cls="buy";
+}else if(score<=-2 && strength>30){
+signal="فروش";
+cls="sell";
+}
+
+const stop=current*0.99;
+const target1=current*1.02;
+const target2=current*1.03;
+
+let stopLoss=signal==="فروش"?current*1.01:stop;
+let tp1=signal==="فروش"?current*0.98:target1;
+let tp2=signal==="فروش"?current*0.97:target2;
+
+result.innerHTML=`
+<div class="signal ${cls}">${signal==="خرید"?"🟢":signal==="فروش"?"🔴":"🟡"} ${signal}</div>
+<div class="row"><span>قیمت فعلی</span><b>$${money(current)}</b></div>
+<div class="row"><span>RSI (14)</span><b>${strength.toFixed(2)}</b></div>
+<div class="row"><span>EMA 9</span><b>$${money(e9)}</b></div>
+<div class="row"><span>EMA 21</span><b>$${money(e21)}</b></div>
+<div class="row"><span>حد ضرر پیشنهادی</span><b style="color:#ff6262">$${money(stopLoss)}</b></div>
+<div class="row"><span>هدف اول</span><b style="color:#36d995">$${money(tp1)}</b></div>
+<div class="row"><span>هدف دوم</span><b style="color:#36d995">$${money(tp2)}</b></div>
+<div class="muted">تحلیل بر اساس EMA و RSI است؛ سیگنال قطعی نیست و قبل از معامله باید بررسی شود.</div>
+`;
+
+}catch(e){
+result.innerHTML='<div class="signal wait">دریافت داده‌های نمودار ناموفق بود.</div>';
+}
+}
+
+loadPrices();
+setInterval(loadPrices,30000);
+</script>
+</body>
+</html>
