@@ -2,1054 +2,777 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#08111f">
-<title>AI Trader Pro | Crypto Ultimate</title>
-<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Trader Pro</title>
 <style>
 :root{
- --bg:#08111f;--panel:#111d30;--panel2:#17263d;
- --border:#263750;--text:#eaf1ff;--muted:#91a4c1;
- --green:#00d69a;--red:#ff5573;--blue:#4da3ff;
- --yellow:#ffc857;
+ --bg:#08111f;--panel:#111e30;--panel2:#17263a;--border:#263950;
+ --text:#edf4ff;--muted:#91a5bd;--green:#00d69a;--red:#ff5573;
+ --yellow:#ffc857;--blue:#48a8ff;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;font-size:14px}
-header{padding:17px 20px;background:#0d192b;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
-.logo{font-size:22px;font-weight:bold;color:var(--green)}
-.logo span{color:white}
-.status{color:var(--muted);font-size:12px}
-.container{max-width:1500px;margin:auto;padding:16px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:15px;min-width:0}
-.label{font-size:12px;color:var(--muted);margin-bottom:9px}
-.value{font-size:21px;font-weight:bold;overflow-wrap:anywhere}
-.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}.muted{color:var(--muted)}
-.section-title{font-size:16px;font-weight:bold;margin:0 0 15px}
-.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:13px}
-select,input,button{background:#0b1728;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px;font-family:inherit;font-size:13px}
-button{cursor:pointer;transition:.2s}
-button:hover{filter:brightness(1.2)}
-button:disabled{opacity:.4;cursor:not-allowed}
-.primary{background:#087e68;border-color:#087e68}
-.danger{background:#8d2940;border-color:#8d2940}
-.secondary{background:#20344f}
-.main-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(280px,1fr);gap:14px;margin-bottom:14px}
-#chart{height:430px;width:100%}
-.price-line{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:12px}
-.big-price{font-size:25px;font-weight:bold}
-.signal-box{padding:15px;border-radius:10px;background:#0b1728;border:1px solid var(--border);margin-bottom:12px}
-.signal-title{font-size:22px;font-weight:bold;margin-bottom:8px}
-.progress{height:9px;background:#263750;border-radius:10px;overflow:hidden;margin:12px 0}
-.progress>div{height:100%;width:0;background:var(--green);transition:width .3s}
-.row{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #263750}
-.row:last-child{border:0}
-.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.metric{background:#0b1728;padding:11px;border-radius:9px;min-width:0}
-.metric small{color:var(--muted);display:block;margin-bottom:7px}
-.metric strong{font-size:15px;overflow-wrap:anywhere}
-.indicator-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.indicator{background:#0b1728;padding:12px;border-radius:9px;min-width:0}
-.indicator small{color:var(--muted);display:block;margin-bottom:7px}
-.indicator strong{overflow-wrap:anywhere}
-.notice{background:#332a16;color:#ffdc91;padding:12px;border-radius:9px;font-size:12px;line-height:2;margin-bottom:14px}
-.success-box{background:#0b2b27;border:1px solid #126b57;color:#a6f5dc;padding:12px;border-radius:9px;margin-bottom:12px;line-height:2}
-.warning-box{background:#34202a;border:1px solid #71364a;color:#ffc2cf;padding:12px;border-radius:9px;margin-bottom:12px;line-height:2}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{padding:11px 8px;text-align:center;border-bottom:1px solid var(--border);white-space:nowrap}
-th{color:var(--muted);font-weight:normal}
-footer{color:var(--muted);text-align:center;padding:22px;font-size:11px;line-height:2}
-.badge{display:inline-block;padding:5px 8px;border-radius:6px;background:#20344f;font-size:11px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:850px){
- .grid{grid-template-columns:repeat(2,1fr)}
- .main-grid{grid-template-columns:1fr}
- #chart{height:350px}
- .indicator-list{grid-template-columns:repeat(2,1fr)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+header{padding:18px 15px;background:#0d1929;border-bottom:1px solid var(--border)}
+header h1{margin:0;font-size:23px;color:var(--green)}
+header p{margin:7px 0 0;color:var(--muted);font-size:12px}
+.container{max-width:1250px;margin:auto;padding:14px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:14px;margin-bottom:13px}
+h2{font-size:16px;margin:0 0 13px}
+h3{font-size:14px;margin:0 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.field{flex:1;min-width:130px}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}
+select,input,button{
+ width:100%;padding:11px;border-radius:8px;border:1px solid var(--border);
+ background:var(--panel2);color:var(--text);font-size:13px
 }
-@media(max-width:430px){
- .container{padding:9px}.card{padding:11px}
- .value{font-size:17px}.big-price{font-size:21px}
- .indicator-list{grid-template-columns:repeat(2,1fr)}
+button{cursor:pointer;font-weight:bold}
+button:disabled{opacity:.5;cursor:not-allowed}
+.primary{background:#087d68;border:0}
+.danger{background:#a82d49;border:0}
+.blue{background:#1767a9;border:0}
+.green{color:var(--green)}.red{color:var(--red)}
+.muted{color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.card{background:var(--panel2);padding:12px;border-radius:10px;min-width:0}
+.card small{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}
+.card strong{font-size:17px;overflow-wrap:anywhere}
+#chart{width:100%;height:300px;display:block;background:#0b1727;border-radius:9px}
+.status{padding:10px;border-radius:8px;background:var(--panel2);font-size:13px;margin-top:10px}
+.signal{padding:16px;border-radius:10px;background:var(--panel2);border:1px solid var(--border)}
+.signal strong{font-size:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td,th{padding:10px 6px;border-bottom:1px solid var(--border);text-align:center}
+th{color:var(--muted)}
+.scroll{overflow-x:auto}
+.badge{display:inline-block;padding:5px 8px;border-radius:6px;background:#263950;font-size:11px}
+.notice{font-size:11px;color:var(--muted);line-height:1.9}
+hr{border:0;border-top:1px solid var(--border);margin:14px 0}
+@media(max-width:700px){
+ .cards{grid-template-columns:repeat(2,1fr)}
+ .grid2{grid-template-columns:1fr}
+ #chart{height:240px}
+ header h1{font-size:20px}
 }
 </style>
 </head>
-
 <body>
 
 <header>
- <div class="logo">AI <span>TRADER PRO</span></div>
- <div class="status" id="connection">در حال اتصال...</div>
+ <h1>⚡ AI TRADER PRO</h1>
+ <p>تحلیل هوشمند بازار ارز دیجیتال | معاملات آزمایشی | مدیریت ریسک</p>
 </header>
 
 <div class="container">
 
- <div class="notice">
-  نسخه Ultimate مخصوص بازار ارزهای دیجیتال.
-  معاملات این نسخه فقط آزمایشی هستند. هیچ معامله واقعی، برداشت وجه یا انتقال دارایی انجام نمی‌شود.
-  تحلیل‌ها الگوریتمی هستند و تضمین سود نیستند.
- </div>
-
- <div class="grid">
-  <div class="card">
-   <div class="label">موجودی آزمایشی</div>
-   <div class="value green" id="balance">$1,000.00</div>
-  </div>
-  <div class="card">
-   <div class="label">قیمت لحظه‌ای</div>
-   <div class="value" id="currentPrice">--</div>
-  </div>
-  <div class="card">
-   <div class="label">تغییر ۲۴ ساعته</div>
-   <div class="value" id="change24">--</div>
-  </div>
-  <div class="card">
-   <div class="label">وضعیت بازار</div>
-   <div class="value yellow" id="marketState">در حال بررسی</div>
-  </div>
- </div>
-
- <div class="toolbar">
-  <select id="symbol">
-   <option value="BTCUSDT">BTC / USDT</option>
-   <option value="ETHUSDT">ETH / USDT</option>
-   <option value="SOLUSDT">SOL / USDT</option>
-   <option value="BNBUSDT">BNB / USDT</option>
-   <option value="XRPUSDT">XRP / USDT</option>
-   <option value="DOGEUSDT">DOGE / USDT</option>
-   <option value="ADAUSDT">ADA / USDT</option>
-   <option value="AVAXUSDT">AVAX / USDT</option>
-   <option value="LINKUSDT">LINK / USDT</option>
-   <option value="TRXUSDT">TRX / USDT</option>
-   <option value="TONUSDT">TON / USDT</option>
-   <option value="DOTUSDT">DOT / USDT</option>
-   <option value="LTCUSDT">LTC / USDT</option>
-   <option value="NEARUSDT">NEAR / USDT</option>
-   <option value="APTUSDT">APT / USDT</option>
-   <option value="SUIUSDT">SUI / USDT</option>
-   <option value="PEPEUSDT">PEPE / USDT</option>
-  </select>
-
-  <select id="timeframe">
-   <option value="1m">۱ دقیقه</option>
-   <option value="5m" selected>۵ دقیقه</option>
-   <option value="15m">۱۵ دقیقه</option>
-   <option value="30m">۳۰ دقیقه</option>
-   <option value="1h">۱ ساعت</option>
-   <option value="4h">۴ ساعت</option>
-   <option value="1d">روزانه</option>
-  </select>
-
-  <button class="primary" id="refresh">به‌روزرسانی تحلیل</button>
- </div>
-
- <div class="main-grid">
-  <div class="card">
-   <div class="price-line">
-    <div>
-     <div class="label">نمودار کندلی زنده</div>
-     <div class="big-price" id="chartPrice">--</div>
-    </div>
-    <div class="muted" id="chartSymbol">BTCUSDT</div>
+ <div class="panel">
+  <h2>تنظیمات بازار</h2>
+  <div class="row">
+   <div class="field">
+    <label>جفت‌ارز</label>
+    <select id="symbol">
+     <option>BTCUSDT</option>
+     <option>ETHUSDT</option>
+     <option>SOLUSDT</option>
+     <option>BNBUSDT</option>
+     <option>XRPUSDT</option>
+     <option>DOGEUSDT</option>
+     <option>ADAUSDT</option>
+     <option>AVAXUSDT</option>
+     <option>LINKUSDT</option>
+     <option>DOTUSDT</option>
+     <option>TRXUSDT</option>
+     <option>LTCUSDT</option>
+     <option>NEARUSDT</option>
+     <option>SUIUSDT</option>
+     <option>APTUSDT</option>
+    </select>
    </div>
-   <div id="chart"></div>
-   <div class="label" style="margin-top:10px">
-    EMA 20: زرد | EMA 50: آبی | Bollinger: بنفش
+   <div class="field">
+    <label>تایم‌فریم</label>
+    <select id="timeframe">
+     <option value="5m">۵ دقیقه</option>
+     <option value="15m" selected>۱۵ دقیقه</option>
+     <option value="30m">۳۰ دقیقه</option>
+     <option value="1h">۱ ساعت</option>
+     <option value="4h">۴ ساعت</option>
+     <option value="1d">روزانه</option>
+    </select>
+   </div>
+   <div class="field">
+    <label>اهرم آزمایشی</label>
+    <select id="leverage">
+     <option value="1">۱ برابر</option>
+     <option value="2">۲ برابر</option>
+     <option value="3">۳ برابر</option>
+     <option value="5">۵ برابر</option>
+     <option value="10">۱۰ برابر</option>
+    </select>
+   </div>
+   <div class="field">
+    <label>ریسک هر معامله</label>
+    <select id="risk">
+     <option value="0.5">۰.۵ درصد</option>
+     <option value="1" selected>۱ درصد</option>
+     <option value="2">۲ درصد</option>
+    </select>
    </div>
   </div>
+  <button class="primary" id="refresh" style="margin-top:12px">🔄 تحلیل مجدد بازار</button>
+  <div class="status" id="connection">در حال اتصال به اطلاعات بازار...</div>
+ </div>
 
-  <div class="card">
-   <h3 class="section-title">تحلیل هوشمند بازار</h3>
+ <div class="cards">
+  <div class="card"><small>قیمت لحظه‌ای</small><strong id="price">--</strong></div>
+  <div class="card"><small>تغییرات ۲۴ ساعته</small><strong id="change">--</strong></div>
+  <div class="card"><small>روند تایم‌فریم اصلی</small><strong id="trend">--</strong></div>
+  <div class="card"><small>روند تایم‌فریم بالاتر</small><strong id="higherTrend">--</strong></div>
+ </div>
 
-   <div class="signal-box">
-    <div class="label">سیگنال الگوریتمی</div>
-    <div class="signal-title yellow" id="signal">در حال تحلیل...</div>
-    <div class="label" id="signalDescription">منتظر اطلاعات بازار</div>
-    <div class="progress"><div id="scoreBar"></div></div>
-    <div class="row"><span>امتیاز سیگنال</span><strong id="score">--</strong></div>
-    <div class="row"><span>امتیاز خرید</span><strong id="buyScore">--</strong></div>
-    <div class="row"><span>امتیاز فروش</span><strong id="sellScore">--</strong></div>
+ <div class="panel">
+  <h2>📊 نمودار کندل‌ها</h2>
+  <canvas id="chart"></canvas>
+  <div class="notice">نمودار از داده‌های عمومی بازار بایننس استفاده می‌کند. کندل در حال تشکیل ممکن است تغییر کند؛ سیگنال‌ها فقط پس از بسته‌شدن کندل اصلی بررسی می‌شوند.</div>
+ </div>
+
+ <div class="panel">
+  <h2>🧠 تحلیل تکنیکال</h2>
+  <div class="grid2">
+   <div class="card"><small>EMA 20</small><strong id="ema20">--</strong></div>
+   <div class="card"><small>EMA 50</small><strong id="ema50">--</strong></div>
+   <div class="card"><small>RSI</small><strong id="rsi">--</strong></div>
+   <div class="card"><small>MACD</small><strong id="macd">--</strong></div>
+   <div class="card"><small>ATR</small><strong id="atr">--</strong></div>
+   <div class="card"><small>حجم معاملات</small><strong id="volume">--</strong></div>
+   <div class="card"><small>حمایت تقریبی</small><strong id="support">--</strong></div>
+   <div class="card"><small>مقاومت تقریبی</small><strong id="resistance">--</strong></div>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h2>🎯 سیگنال معاملاتی</h2>
+  <div class="signal">
+   <div id="signalTitle"><strong>در حال بررسی...</strong></div>
+   <hr>
+   <div class="grid2">
+    <div>امتیاز سیگنال: <b id="score">--</b></div>
+    <div>تأیید روند بالاتر: <b id="confirm">--</b></div>
+    <div>نقطه ورود: <b id="entry">--</b></div>
+    <div>حد ضرر: <b id="stop">--</b></div>
+    <div>هدف اول: <b id="tp1">--</b></div>
+    <div>هدف دوم: <b id="tp2">--</b></div>
+    <div>هدف سوم: <b id="tp3">--</b></div>
+    <div>نسبت سود به ضرر: <b id="rr">--</b></div>
    </div>
-
-   <div class="row"><span>قیمت ورود پیشنهادی</span><strong id="entry">--</strong></div>
-   <div class="row"><span>حد ضرر</span><strong class="red" id="stop">--</strong></div>
-   <div class="row"><span>هدف سود اول</span><strong class="green" id="tp1">--</strong></div>
-   <div class="row"><span>هدف سود دوم</span><strong class="green" id="tp2">--</strong></div>
-   <div class="row"><span>هدف سود سوم</span><strong class="green" id="tp3">--</strong></div>
-   <div class="row"><span>ریسک به بازده</span><strong>۱ به ۱، ۱ به ۲، ۱ به ۳</strong></div>
-   <div class="row"><span>حجم پیشنهادی</span><strong id="positionSize">--</strong></div>
-   <div class="row"><span>ارزش تقریبی معامله</span><strong id="positionValue">--</strong></div>
-
-   <div class="actions" style="margin-top:13px">
-    <button class="primary" id="paperBuy">تأیید خرید آزمایشی</button>
-    <button class="danger" id="paperSell">تأیید فروش آزمایشی</button>
-   </div>
-   <div class="label" style="margin-top:10px">
-    بازکردن معامله فقط پس از تأیید دستی تو انجام می‌شود.
+   <p class="notice" id="signalReason">منتظر دریافت اطلاعات بازار...</p>
+   <div class="row">
+    <div class="field"><button class="primary" id="buyBtn" disabled>بازکردن لانگ آزمایشی</button></div>
+    <div class="field"><button class="danger" id="sellBtn" disabled>بازکردن شورت آزمایشی</button></div>
    </div>
   </div>
  </div>
 
- <div class="card" style="margin-bottom:14px">
-  <h3 class="section-title">اندیکاتورها و شاخص‌های تکنیکال</h3>
-  <div class="indicator-list">
-   <div class="indicator"><small>RSI (14)</small><strong id="rsi">--</strong></div>
-   <div class="indicator"><small>MACD</small><strong id="macd">--</strong></div>
-   <div class="indicator"><small>EMA 20</small><strong id="ema20">--</strong></div>
-   <div class="indicator"><small>EMA 50</small><strong id="ema50">--</strong></div>
-   <div class="indicator"><small>ATR (14)</small><strong id="atr">--</strong></div>
-   <div class="indicator"><small>VWAP متحرک تقریبی</small><strong id="vwap">--</strong></div>
-   <div class="indicator"><small>باند بالایی بولینگر</small><strong id="bbUpper">--</strong></div>
-   <div class="indicator"><small>باند پایینی بولینگر</small><strong id="bbLower">--</strong></div>
-   <div class="indicator"><small>حمایت نزدیک</small><strong id="support">--</strong></div>
-   <div class="indicator"><small>مقاومت نزدیک</small><strong id="resistance">--</strong></div>
-   <div class="indicator"><small>قدرت روند</small><strong id="trend">--</strong></div>
-   <div class="indicator"><small>وضعیت حجم</small><strong id="volume">--</strong></div>
-   <div class="indicator"><small>الگوی کندلی</small><strong id="pattern">--</strong></div>
-   <div class="indicator"><small>وضعیت شکست</small><strong id="breakout">--</strong></div>
+ <div class="panel">
+  <h2>💰 حساب معاملاتی آزمایشی</h2>
+  <div class="cards">
+   <div class="card"><small>موجودی آزاد</small><strong id="balance">$1,000</strong></div>
+   <div class="card"><small>ارزش کل حساب</small><strong id="equity">$1,000</strong></div>
+   <div class="card"><small>سود و زیان ثبت‌شده</small><strong id="pnl">$0</strong></div>
+   <div class="card"><small>سود و زیان شناور</small><strong id="unrealized">$0</strong></div>
   </div>
+  <div class="row" style="margin-top:12px">
+   <div class="field"><button id="resetAccount">بازنشانی حساب آزمایشی</button></div>
+  </div>
+  <p class="notice">موجودی اولیه ۱۰۰۰ دلار آزمایشی است. اطلاعات حساب در مرورگر همین دستگاه ذخیره می‌شود.</p>
  </div>
 
- <div class="card" style="margin-bottom:14px">
-  <h3 class="section-title">دلایل و جزئیات سیگنال</h3>
-  <div id="reasons" class="muted">در انتظار تحلیل...</div>
+ <div class="panel">
+  <h2>📌 معامله باز</h2>
+  <div id="positionBox" class="status">در حال حاضر معامله بازی وجود ندارد.</div>
+  <button id="closeBtn" class="danger" style="margin-top:10px;display:none">بستن معامله آزمایشی</button>
  </div>
 
- <div class="card" style="margin-bottom:14px">
-  <h3 class="section-title">مدیریت معامله آزمایشی باز</h3>
-  <div id="openPosition" class="muted">در حال حاضر معامله بازی وجود ندارد.</div>
-  <div class="actions" style="margin-top:12px">
-   <button class="danger" id="closePosition" style="display:none">بستن معامله</button>
-  </div>
-  <div class="label" style="margin-top:10px">
-   پس از بازکردن معامله، حد ضرر و اهداف سود به‌صورت آزمایشی کنترل می‌شوند.
-  </div>
- </div>
-
- <div class="card" style="margin-bottom:14px">
-  <h3 class="section-title">تاریخچه معاملات</h3>
-  <div class="table-wrap">
+ <div class="panel">
+  <h2>📜 تاریخچه معاملات</h2>
+  <div class="scroll">
    <table>
-    <thead>
-     <tr>
-      <th>ارز</th><th>نوع</th><th>ورود</th><th>خروج</th>
-      <th>سود/زیان</th><th>دلیل خروج</th>
-     </tr>
-    </thead>
-    <tbody id="history">
-     <tr><td colspan="6">هنوز معامله‌ای ثبت نشده است.</td></tr>
-    </tbody>
+    <thead><tr>
+     <th>ارز</th><th>جهت</th><th>اهرم</th><th>ورود</th><th>خروج</th><th>سود/ضرر</th><th>نتیجه</th>
+    </tr></thead>
+    <tbody id="history"></tbody>
    </table>
   </div>
  </div>
 
- <div class="card">
-  <h3 class="section-title">مدیریت حساب آزمایشی</h3>
-  <div class="row"><span>موجودی اولیه</span><strong>$1,000</strong></div>
-  <div class="row"><span>موجودی فعلی</span><strong id="balance2">$1,000</strong></div>
-  <div class="row"><span>سود و زیان خالص</span><strong id="totalPnl">$0</strong></div>
-  <div class="row"><span>ریسک هر معامله</span><strong>۱٪ موجودی</strong></div>
-  <div class="row"><span>کارمزد فرضی هر سمت</span><strong>۰٫۱٪</strong></div>
-  <button class="secondary" id="resetAccount" style="margin-top:13px">
-   بازنشانی حساب آزمایشی
-  </button>
+ <div class="panel">
+  <h2>⚙️ وضعیت سیستم</h2>
+  <div class="status" id="systemStatus">سیستم آماده راه‌اندازی است.</div>
+  <p class="notice">
+   این برنامه ابزار تحلیل و شبیه‌ساز آموزشی است. هیچ سفارش واقعی ارسال نمی‌کند و به حساب صرافی متصل نیست.
+   قیمت لیکویید تقریبی است و با قیمت لیکویید واقعی صرافی یکسان نیست.
+   کارمزد شبیه‌سازی‌شده است؛ هزینه فاندینگ، لغزش قیمت و شرایط واقعی قراردادهای آتی در آن لحاظ نشده است.
+  </p>
  </div>
 
 </div>
 
-<footer>
- AI Trader Pro — Ultimate Crypto Edition<br>
- قیمت‌ها از Binance دریافت می‌شوند. ممکن است با توجه به موقعیت جغرافیایی یا محدودیت شبکه، اتصال قطع شود.<br>
- این نرم‌افزار ابزار کمکی تحلیل است و مشاور مالی یا تضمین‌کننده سود نیست.
-</footer>
-
 <script>
 "use strict";
 
-/* ================= تنظیمات اصلی ================= */
+/* =========================
+   تنظیمات عمومی
+========================= */
 
-const API="https://api.binance.com/api/v3";
-const WS="wss://stream.binance.com:9443/stream?streams=";
-const FEE=0.001;
-const INITIAL_BALANCE=1000;
-const RISK_PERCENT=0.01;
+const API = "https://api.binance.com";
+const FEE = 0.0005;
+const MAINTENANCE = 0.005;
 
-const $=id=>document.getElementById(id);
+let candles = [];
+let higherCandles = [];
+let currentPrice = 0;
+let analysis = null;
+let socket = null;
+let refreshTimer = null;
+let busy = false;
 
-let chart,candlesSeries,ema20Series,ema50Series;
-let upperSeries,lowerSeries;
-let socket=null;
-let candles=[];
-let analysis=null;
-let lastPrice=0;
-let loading=false;
-let reconnectTimer=null;
-let reconnectAttempts=0;
-let lastAnalysisTime=0;
-
-let account=loadAccount();
+let account = loadAccount();
 
 function loadAccount(){
  try{
-  const saved=JSON.parse(localStorage.getItem("atp_account")||"null");
-  if(saved && typeof saved.balance==="number"){
-   if(!Array.isArray(saved.history)) saved.history=[];
-   if(!Number.isFinite(saved.pnl)) saved.pnl=0;
-   return saved;
-  }
+  const a = JSON.parse(localStorage.getItem("aitrader_account"));
+  if(a && typeof a.balance === "number") return a;
  }catch(e){}
  return {
-  balance:INITIAL_BALANCE,
+  balance:1000,
   pnl:0,
-  history:[],
-  position:null
+  position:null,
+  history:[]
  };
 }
 
 function saveAccount(){
- localStorage.setItem("atp_account",JSON.stringify(account));
- renderAccount();
+ localStorage.setItem("aitrader_account",JSON.stringify(account));
 }
 
-function fmt(n){
- if(!Number.isFinite(Number(n))) return "--";
- return Number(n).toLocaleString("en-US",{maximumFractionDigits:8});
+function fmt(n,d=4){
+ if(!Number.isFinite(n)) return "--";
+ return Number(n).toLocaleString("en-US",{
+  maximumFractionDigits:d,
+  minimumFractionDigits:0
+ });
 }
 
 function money(n){
- return "$"+Number(n).toLocaleString("en-US",{
-  minimumFractionDigits:2,
-  maximumFractionDigits:2
- });
+ return "$"+fmt(n,2);
 }
 
-function setText(id,value){
- $(id).textContent=value;
+function setStatus(text){
+ document.getElementById("connection").textContent=text;
 }
 
-function escapeHTML(s){
- return String(s).replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
- }[c]));
+function setSystem(text){
+ document.getElementById("systemStatus").textContent=text;
 }
 
-function symbol(){
- return $("symbol").value;
+function selectedSymbol(){
+ return document.getElementById("symbol").value;
 }
 
-function interval(){
- return $("timeframe").value;
+function selectedTF(){
+ return document.getElementById("timeframe").value;
 }
 
-/* ================= نمودار ================= */
-
-function initChart(){
- const el=$("chart");
-
- chart=LightweightCharts.createChart(el,{
-  width:el.clientWidth,
-  height:430,
-  layout:{
-   background:{color:"#111d30"},
-   textColor:"#b7c8e3"
-  },
-  grid:{
-   vertLines:{color:"#1e3048"},
-   horzLines:{color:"#1e3048"}
-  },
-  rightPriceScale:{borderColor:"#263750"},
-  timeScale:{
-   borderColor:"#263750",
-   timeVisible:true,
-   secondsVisible:false
-  },
-  crosshair:{mode:LightweightCharts.CrosshairMode.Normal}
- });
-
- candlesSeries=chart.addCandlestickSeries({
-  upColor:"#00d69a",
-  downColor:"#ff5573",
-  borderUpColor:"#00d69a",
-  borderDownColor:"#ff5573",
-  wickUpColor:"#00d69a",
-  wickDownColor:"#ff5573"
- });
-
- ema20Series=chart.addLineSeries({
-  color:"#ffc857",lineWidth:2,title:"EMA 20"
- });
-
- ema50Series=chart.addLineSeries({
-  color:"#4da3ff",lineWidth:2,title:"EMA 50"
- });
-
- upperSeries=chart.addLineSeries({
-  color:"#b18cff",lineWidth:1,title:"BB Upper"
- });
-
- lowerSeries=chart.addLineSeries({
-  color:"#b18cff",lineWidth:1,title:"BB Lower"
- });
-
- window.addEventListener("resize",()=>{
-  chart.applyOptions({width:el.clientWidth});
- });
+function higherTF(tf){
+ const map={
+  "5m":"1h",
+  "15m":"1h",
+  "30m":"4h",
+  "1h":"4h",
+  "4h":"1d",
+  "1d":"1w"
+ };
+ return map[tf] || "1h";
 }
 
-/* ================= دریافت اطلاعات ================= */
+/* =========================
+   دریافت داده بازار
+========================= */
 
 async function getJSON(url){
- const response=await fetch(url);
- if(!response.ok) throw new Error("خطای دریافت اطلاعات: "+response.status);
- return response.json();
+ const r=await fetch(url);
+ if(!r.ok) throw new Error("خطای دریافت اطلاعات بازار: "+r.status);
+ return await r.json();
+}
+
+async function fetchCandles(symbol,tf,limit=160){
+ const data=await getJSON(
+  API+"/api/v3/klines?symbol="+symbol+
+  "&interval="+tf+"&limit="+limit
+ );
+
+ return data.map(k=>({
+  time:k[0],
+  open:+k[1],
+  high:+k[2],
+  low:+k[3],
+  close:+k[4],
+  volume:+k[5],
+  closeTime:k[6]
+ }));
 }
 
 async function loadMarket(){
- if(loading) return;
- loading=true;
+ if(busy) return;
+ busy=true;
 
  try{
-  setText("connection","در حال دریافت داده‌های بازار...");
-  const s=symbol();
-  const tf=interval();
+  const symbol=selectedSymbol();
+  const tf=selectedTF();
+  const htf=higherTF(tf);
 
-  const data=await getJSON(
-   `${API}/klines?symbol=${s}&interval=${tf}&limit=300`
-  );
+  setStatus("در حال دریافت کندل‌ها و تحلیل تایم‌فریم بالاتر...");
 
-  candles=data.map(k=>({
-   time:Math.floor(k[0]/1000),
-   open:Number(k[1]),
-   high:Number(k[2]),
-   low:Number(k[3]),
-   close:Number(k[4]),
-   volume:Number(k[5])
-  }));
+  const [server,c1,c2,ticker]=await Promise.all([
+   getJSON(API+"/api/v3/time"),
+   fetchCandles(symbol,tf,160),
+   fetchCandles(symbol,htf,130),
+   getJSON(API+"/api/v3/ticker/24hr?symbol="+symbol)
+  ]);
 
-  if(candles.length<60) throw new Error("تعداد کندل‌ها کافی نیست.");
+  const serverTime=server.serverTime;
 
-  candlesSeries.setData(candles.map(c=>({
-   time:c.time,open:c.open,high:c.high,low:c.low,close:c.close
-  })));
+  // حذف کندل ناتمام از محاسبات سیگنال
+  candles=c1.filter(c=>c.closeTime<serverTime);
+  higherCandles=c2.filter(c=>c.closeTime<serverTime);
 
-  lastPrice=candles[candles.length-1].close;
+  if(candles.length<60 || higherCandles.length<55){
+   throw new Error("تعداد کندل‌های کافی دریافت نشد.");
+  }
 
-  calculateAnalysis();
-  connectStreams();
+  currentPrice=+ticker.lastPrice;
 
-  setText("connection","● اتصال برقرار است");
-  $("connection").style.color="var(--green)";
+  document.getElementById("price").textContent=fmt(currentPrice,6);
+  const ch=+ticker.priceChangePercent;
+  const changeEl=document.getElementById("change");
+  changeEl.textContent=fmt(ch,2)+"%";
+  changeEl.className=ch>=0?"green":"red";
 
- }catch(error){
-  console.error(error);
-  setText("connection","خطا: "+error.message);
-  $("connection").style.color="var(--red)";
+  analysis=buildAnalysis(candles,higherCandles,currentPrice);
+
+  renderAnalysis();
+  drawChart();
+  updateAccountUI();
+  monitorPosition();
+
+  setStatus("متصل | "+symbol+" | تایم‌فریم "+tf+" | اطلاعات بازار دریافت شد.");
+  setSystem("تحلیل به‌روزرسانی شد. سفارش واقعی غیرفعال است.");
+
+ }catch(err){
+  setStatus("خطا: "+err.message);
+  setSystem("دریافت اطلاعات ناموفق بود. اتصال اینترنت یا دسترسی به بایننس را بررسی کن.");
+  console.error(err);
  }finally{
-  loading=false;
+  busy=false;
  }
 }
 
-/* ================= اندیکاتورها ================= */
+/* =========================
+   اندیکاتورها
+========================= */
 
 function ema(values,period){
- if(!values.length) return [];
+ const out=[];
  const k=2/(period+1);
- const result=[values[0]];
  let prev=values[0];
+
+ out.push(prev);
 
  for(let i=1;i<values.length;i++){
   prev=values[i]*k+prev*(1-k);
-  result.push(prev);
+  out.push(prev);
  }
- return result;
+ return out;
 }
 
-function calculateRSI(values,period=14){
- const out=new Array(values.length).fill(null);
+function rsi(values,period=14){
+ const out=Array(values.length).fill(null);
  if(values.length<=period) return out;
 
  let gain=0,loss=0;
 
  for(let i=1;i<=period;i++){
-  const d=values[i]-values[i-1];
-  gain+=Math.max(d,0);
-  loss+=Math.max(-d,0);
+  const diff=values[i]-values[i-1];
+  if(diff>=0) gain+=diff;
+  else loss-=diff;
  }
 
  let avgGain=gain/period;
  let avgLoss=loss/period;
 
- out[period]=avgLoss===0?100:100-100/(1+avgGain/avgLoss);
+ out[period]=avgLoss===0?100:100-(100/(1+avgGain/avgLoss));
 
  for(let i=period+1;i<values.length;i++){
-  const d=values[i]-values[i-1];
-  avgGain=(avgGain*(period-1)+Math.max(d,0))/period;
-  avgLoss=(avgLoss*(period-1)+Math.max(-d,0))/period;
-  out[i]=avgLoss===0?100:100-100/(1+avgGain/avgLoss);
+  const diff=values[i]-values[i-1];
+  const g=Math.max(diff,0);
+  const l=Math.max(-diff,0);
+
+  avgGain=(avgGain*(period-1)+g)/period;
+  avgLoss=(avgLoss*(period-1)+l)/period;
+
+  out[i]=avgLoss===0?100:100-(100/(1+avgGain/avgLoss));
  }
  return out;
 }
 
-function calculateATR(data,period=14){
- const tr=[];
-
+function atr(data,period=14){
+ const trs=[];
  for(let i=0;i<data.length;i++){
   if(i===0){
-   tr.push(data[i].high-data[i].low);
+   trs.push(data[i].high-data[i].low);
   }else{
-   const prev=data[i-1].close;
-   tr.push(Math.max(
-    data[i].high-data[i].low,
-    Math.abs(data[i].high-prev),
-    Math.abs(data[i].low-prev)
+   const c=data[i],p=data[i-1];
+   trs.push(Math.max(
+    c.high-c.low,
+    Math.abs(c.high-p.close),
+    Math.abs(c.low-p.close)
    ));
   }
  }
-
- return ema(tr,period);
+ return ema(trs,period);
 }
 
-function bollinger(values,period=20){
- const upper=[],lower=[];
-
- for(let i=0;i<values.length;i++){
-  if(i<period-1){
-   upper.push(null);
-   lower.push(null);
-   continue;
-  }
-
-  const part=values.slice(i-period+1,i+1);
-  const avg=part.reduce((a,b)=>a+b,0)/period;
-  const variance=part.reduce((a,b)=>a+Math.pow(b-avg,2),0)/period;
-  const sd=Math.sqrt(variance);
-
-  upper.push(avg+2*sd);
-  lower.push(avg-2*sd);
- }
- return {upper,lower};
-}
-
-function rollingVWAP(data,period=30){
- const result=[];
-
- for(let i=0;i<data.length;i++){
-  let pv=0,vol=0;
-  const start=Math.max(0,i-period+1);
-
-  for(let j=start;j<=i;j++){
-   const typical=(data[j].high+data[j].low+data[j].close)/3;
-   pv+=typical*data[j].volume;
-   vol+=data[j].volume;
-  }
-
-  result.push(vol?pv/vol:data[i].close);
- }
- return result;
-}
-
-function calculateMACD(values){
- const fast=ema(values,12);
- const slow=ema(values,26);
- const line=values.map((v,i)=>fast[i]-slow[i]);
+function macd(values){
+ const e12=ema(values,12);
+ const e26=ema(values,26);
+ const line=values.map((v,i)=>e12[i]-e26[i]);
  const signal=ema(line,9);
-
  return {
-  line,
-  signal,
-  histogram:line.map((v,i)=>v-signal[i])
+  line:line,
+  signal:signal,
+  hist:line.map((v,i)=>v-signal[i])
  };
 }
 
-/* ================= الگوهای کندلی ================= */
-
-function candlePattern(data){
- if(data.length<3) return "اطلاعات ناکافی";
-
- const a=data[data.length-2];
- const b=data[data.length-1];
-
- const body=Math.abs(b.close-b.open);
- const range=b.high-b.low;
- const upper=b.high-Math.max(b.open,b.close);
- const lower=Math.min(b.open,b.close)-b.low;
-
- if(
-  b.close>b.open && a.close<a.open &&
-  b.close>a.open && b.open<a.close
- ) return "پوشای صعودی";
-
- if(
-  b.close<b.open && a.close>a.open &&
-  b.close<a.open && b.open>a.close
- ) return "پوشای نزولی";
-
- if(range>0 && lower>body*2 && upper<body)
-  return "پین‌بار صعودی احتمالی";
-
- if(range>0 && upper>body*2 && lower<body)
-  return "پین‌بار نزولی احتمالی";
-
- if(body<range*0.1)
-  return "دوجی؛ بلاتکلیفی بازار";
-
- return "الگوی مشخصی تأیید نشد";
+function average(arr){
+ if(!arr.length) return 0;
+ return arr.reduce((a,b)=>a+b,0)/arr.length;
 }
 
-/* ================= حمایت و مقاومت ================= */
-
-function findLevels(data){
- const sample=data.slice(-51,-1);
- if(sample.length<10) return {support:0,resistance:0};
-
- const lows=sample.map(c=>c.low);
- const highs=sample.map(c=>c.high);
-
+function getStructure(data){
+ const recent=data.slice(-12);
  return {
-  support:Math.min(...lows),
-  resistance:Math.max(...highs)
- };
+  low:Math.min(...recent.map(x=>x.low)),
+  high:Math.max(...recent.map(x=>x.high))
 }
 
-/* ================= موتور تحلیل ================= */
+/* =========================
+   ساخت تحلیل
+========================= */
 
-function calculateAnalysis(){
- if(candles.length<60) return;
-
- const closes=candles.map(c=>c.close);
- const volumes=candles.map(c=>c.volume);
+function buildAnalysis(data,higher,price){
+ const closes=data.map(x=>x.close);
+ const volumes=data.map(x=>x.volume);
 
  const e20=ema(closes,20);
  const e50=ema(closes,50);
- const rs=calculateRSI(closes,14);
- const atrs=calculateATR(candles,14);
- const bb=bollinger(closes,20);
- const vw=rollingVWAP(candles,30);
- const mc=calculateMACD(closes);
+ const rs=rsi(closes);
+ const at=atr(data);
+ const mc=macd(closes);
+
+ const hclose=higher.map(x=>x.close);
+ const he20=ema(hclose,20);
+ const he50=ema(hclose,50);
 
  const i=closes.length-1;
- const price=closes[i];
- const previous=closes[i-1];
+ const hi=hclose.length-1;
 
- const currentRSI=rs[i];
- const currentATR=atrs[i];
- const currentVWAP=vw[i];
+ const last=data[i];
+ const avgVol=average(volumes.slice(-21,-1));
+ const volRatio=avgVol>0?last.volume/avgVol:0;
 
- const levels=findLevels(candles);
- const support=levels.support;
- const resistance=levels.resistance;
+ const support=Math.min(...data.slice(-20).map(x=>x.low));
+ const resistance=Math.max(...data.slice(-20).map(x=>x.high));
 
- const avgVolume=volumes.slice(-21,-1).reduce((a,b)=>a+b,0)/20;
- const volumeConfirmed=volumes[i]>avgVolume*1.2;
+ const structure=getStructure(data);
+ const currentATR=at[i];
 
- const pattern=candlePattern(candles);
+ const upTrend=e20[i]>e50[i] && last.close>e20[i];
+ const downTrend=e20[i]<e50[i] && last.close<e20[i];
 
- let buy=0,sell=0;
- const reasons=[];
+ const higherUp=he20[hi]>he50[hi] && hclose[hi]>he20[hi];
+ const higherDown=he20[hi]<he50[hi] && hclose[hi]<he20[hi];
 
- if(e20[i]>e50[i]){
-  buy+=15;
-  reasons.push("EMA 20 بالاتر از EMA 50 است؛ روند کوتاه‌مدت صعودی.");
- }else{
-  sell+=15;
-  reasons.push("EMA 20 پایین‌تر از EMA 50 است؛ روند کوتاه‌مدت نزولی.");
+ const rsiValue=rs[i];
+ const macdPositive=mc.hist[i]>0;
+ const macdNegative=mc.hist[i]<0;
+
+ let buyScore=0;
+ let sellScore=0;
+
+ if(upTrend) buyScore+=25;
+ if(downTrend) sellScore+=25;
+
+ if(higherUp) buyScore+=25;
+ if(higherDown) sellScore+=25;
+
+ if(rsiValue>=48 && rsiValue<=68) buyScore+=15;
+ if(rsiValue<=52 && rsiValue>=32) sellScore+=15;
+
+ if(macdPositive) buyScore+=15;
+ if(macdNegative) sellScore+=15;
+
+ if(volRatio>=1.1){
+  if(last.close>last.open) buyScore+=10;
+  if(last.close<last.open) sellScore+=10;
  }
 
- if(price>e20[i]){
-  buy+=10;
-  reasons.push("قیمت بالاتر از EMA 20 قرار دارد.");
- }else{
-  sell+=10;
-  reasons.push("قیمت پایین‌تر از EMA 20 قرار دارد.");
- }
+ // تأیید حرکت کندل بسته‌شده
+ const previous=data[i-1];
+ if(last.close>previous.high) buyScore+=10;
+ if(last.close<previous.low) sellScore+=10;
 
- if(currentRSI>50 && currentRSI<70){
-  buy+=15;
-  reasons.push("RSI از قدرت خریداران حمایت می‌کند.");
- }else if(currentRSI<50 && currentRSI>30){
-  sell+=15;
-  reasons.push("RSI از قدرت فروشندگان حمایت می‌کند.");
- }else if(currentRSI>=70){
-  reasons.push("RSI در محدوده اشباع خرید است.");
- }else{
-  reasons.push("RSI در محدوده اشباع فروش است.");
- }
-
- if(mc.histogram[i]>0){
-  buy+=15;
-  reasons.push("هیستوگرام MACD مثبت است.");
- }else{
-  sell+=15;
-  reasons.push("هیستوگرام MACD منفی است.");
- }
-
- if(price>currentVWAP){
-  buy+=10;
-  reasons.push("قیمت بالاتر از VWAP متحرک قرار دارد.");
- }else{
-  sell+=10;
-  reasons.push("قیمت پایین‌تر از VWAP متحرک قرار دارد.");
- }
-
- if(volumeConfirmed){
-  if(price>previous){
-   buy+=10;
-   reasons.push("حجم بالاتر از میانگین همراه با رشد قیمت.");
-  }else{
-   sell+=10;
-   reasons.push("حجم بالاتر از میانگین همراه با افت قیمت.");
-  }
- }else{
-  reasons.push("حجم هنوز تأیید قدرتمندی ارائه نمی‌کند.");
- }
-
- if(pattern.includes("صعودی")){
-  buy+=10;
-  reasons.push("الگوی کندلی صعودی مشاهده شد.");
- }else if(pattern.includes("نزولی")){
-  sell+=10;
-  reasons.push("الگوی کندلی نزولی مشاهده شد.");
- }else{
-  reasons.push("الگوی کندلی قدرتمندی تأیید نشد.");
- }
-
- const breakoutUp=price>resistance;
- const breakoutDown=price<support;
-
- if(breakoutUp){
-  buy+=15;
-  reasons.push("قیمت از مقاومت ۵۰ کندل قبلی عبور کرده است.");
- }else if(breakoutDown){
-  sell+=15;
-  reasons.push("قیمت حمایت ۵۰ کندل قبلی را شکسته است.");
- }else{
-  reasons.push("شکست معتبر حمایت یا مقاومت مشاهده نشد.");
- }
-
- const score=Math.max(buy,sell);
- let direction="HOLD";
-
- if(buy>=65 && buy>sell+10) direction="BUY";
- else if(sell>=65 && sell>buy+10) direction="SELL";
-
- const distance=Math.max(currentATR*1.5,price*0.003);
+ let side="WAIT";
+ let score=Math.max(buyScore,sellScore);
+ let reason="شرایط ورود کامل نیست. بهتر است منتظر کندل تأیید بعدی بمانی.";
 
  const entry=price;
- const stop=direction==="SELL"?price+distance:price-distance;
- const tp1=direction==="SELL"?price-distance:price+distance;
- const tp2=direction==="SELL"?price-distance*2:price+distance*2;
- const tp3=direction==="SELL"?price-distance*3:price+distance*3;
+ let stop=0,tp1=0,tp2=0,tp3=0;
+ let rr=0;
 
- const riskAmount=account.balance*RISK_PERCENT;
- const qty=Math.min(
-  riskAmount/distance,
-  (account.balance*0.9)/price
- );
+ if(buyScore>=75 && higherUp && upTrend){
+  side="LONG";
+  score=buyScore;
+  stop=Math.min(structure.low,entry-currentATR*1.6);
+  if(stop>=entry) stop=entry-currentATR*1.6;
+  const risk=entry-stop;
+  tp1=entry+risk;
+  tp2=entry+risk*2;
+  tp3=entry+risk*3;
+  rr=3;
+  reason="روند صعودی در دو تایم‌فریم، تأیید اندیکاتورها و کندل بسته‌شده.";
+ }else if(sellScore>=75 && higherDown && downTrend){
+  side="SHORT";
+  score=sellScore;
+  stop=Math.max(structure.high,entry+currentATR*1.6);
+  if(stop<=entry) stop=entry+currentATR*1.6;
+  const risk=stop-entry;
+  tp1=entry-risk;
+  tp2=entry-risk*2;
+  tp3=entry-risk*3;
+  rr=3;
+  reason="روند نزولی در دو تایم‌فریم، تأیید اندیکاتورها و کندل بسته‌شده.";
+ }
 
- const positionValue=qty*price;
-
- analysis={
-  direction,score,buy,sell,entry,stop,tp1,tp2,tp3,
-  qty,positionValue,distance,price,currentRSI,currentATR,
-  e20:e20[i],e50:e50[i],
-  macd:mc.histogram[i],currentVWAP,
-  bbUpper:bb.upper[i],bbLower:bb.lower[i],
-  support,resistance,avgVolume,volumeConfirmed,
-  pattern,breakoutUp,breakoutDown,reasons,
-  trend:e20[i]>e50[i]?"صعودی":"نزولی"
+ return {
+  side,score,reason,entry,stop,tp1,tp2,tp3,rr,
+  ema20:e20[i],ema50:e50[i],
+  rsi:rsiValue,macd:mc.hist[i],
+  atr:currentATR,volume:volRatio,
+  support,resistance,
+  upTrend,downTrend,higherUp,higherDown
  };
-
- updateChartIndicators(e20,e50,bb);
- updateDashboard();
 }
 
-/* ================= نمایش نمودار و تحلیل ================= */
+/* =========================
+   نمایش تحلیل
+========================= */
 
-function updateChartIndicators(e20,e50,bb){
- ema20Series.setData(candles.map((c,i)=>({time:c.time,value:e20[i]})));
- ema50Series.setData(candles.map((c,i)=>({time:c.time,value:e50[i]})));
-
- upperSeries.setData(candles
-  .map((c,i)=>({time:c.time,value:bb.upper[i]}))
-  .filter(x=>Number.isFinite(x.value)));
-
- lowerSeries.setData(candles
-  .map((c,i)=>({time:c.time,value:bb.lower[i]}))
-  .filter(x=>Number.isFinite(x.value)));
-}
-
-function updateDashboard(){
+function renderAnalysis(){
  if(!analysis) return;
+
  const a=analysis;
 
- setText("currentPrice",fmt(lastPrice||a.price));
- setText("chartPrice",fmt(lastPrice||a.price));
- setText("chartSymbol",symbol());
+ document.getElementById("trend").textContent=
+  a.upTrend?"صعودی":a.downTrend?"نزولی":"خنثی";
 
- const signal=$("signal");
- signal.textContent=
-  a.direction==="BUY"?"🟢 سیگنال خرید":
-  a.direction==="SELL"?"🔴 سیگنال فروش":"🟡 عدم ورود";
+ document.getElementById("higherTrend").textContent=
+  a.higherUp?"صعودی":a.higherDown?"نزولی":"خنثی";
 
- signal.className="signal-title "+
-  (a.direction==="BUY"?"green":
-   a.direction==="SELL"?"red":"yellow");
+ document.getElementById("ema20").textContent=fmt(a.ema20,6);
+ document.getElementById("ema50").textContent=fmt(a.ema50,6);
+ document.getElementById("rsi").textContent=fmt(a.rsi,2);
+ document.getElementById("macd").textContent=fmt(a.macd,6);
+ document.getElementById("atr").textContent=fmt(a.atr,6);
+ document.getElementById("volume").textContent=fmt(a.volume,2)+" برابر میانگین";
+ document.getElementById("support").textContent=fmt(a.support,6);
+ document.getElementById("resistance").textContent=fmt(a.resistance,6);
 
- setText("signalDescription",
-  a.direction==="HOLD"?
-  "شرایط ورود هنوز تأیید کافی ندارد.":
-  "سیگنال بر اساس مجموعه‌ای از شاخص‌های تکنیکال تولید شده است."
- );
+ const title=document.getElementById("signalTitle");
 
- setText("score",a.score+"/100");
- setText("buyScore",a.buy+"/100");
- setText("sellScore",a.sell+"/100");
- $("scoreBar").style.width=Math.min(a.score,100)+"%";
+ if(a.side==="LONG"){
+  title.innerHTML='<strong class="green">🟢 سیگنال خرید / LONG</strong>';
+ }else if(a.side==="SHORT"){
+  title.innerHTML='<strong class="red">🔴 سیگنال فروش / SHORT</strong>';
+ }else{
+  title.innerHTML='<strong class="muted">⏳ فعلاً بدون سیگنال معتبر</strong>';
+ }
 
- setText("entry",fmt(a.entry));
- setText("stop",fmt(a.stop));
- setText("tp1",fmt(a.tp1));
- setText("tp2",fmt(a.tp2));
- setText("tp3",fmt(a.tp3));
- setText("positionSize",fmt(a.qty));
- setText("positionValue",money(a.positionValue));
+ document.getElementById("score").textContent=a.score+" از 100";
+ document.getElementById("confirm").textContent=
+  a.higherUp?"تأیید صعودی":a.higherDown?"تأیید نزولی":"تأیید نشده";
 
- setText("rsi",fmt(a.currentRSI));
- setText("macd",fmt(a.macd));
- setText("ema20",fmt(a.e20));
- setText("ema50",fmt(a.e50));
- setText("atr",fmt(a.currentATR));
- setText("vwap",fmt(a.currentVWAP));
- setText("bbUpper",fmt(a.bbUpper));
- setText("bbLower",fmt(a.bbLower));
- setText("support",fmt(a.support));
- setText("resistance",fmt(a.resistance));
- setText("trend",a.trend);
- setText("volume",a.volumeConfirmed?"تأیید حجم":"حجم ضعیف");
- setText("pattern",a.pattern);
+ document.getElementById("entry").textContent=a.side==="WAIT"?"--":fmt(a.entry,6);
+ document.getElementById("stop").textContent=a.side==="WAIT"?"--":fmt(a.stop,6);
+ document.getElementById("tp1").textContent=a.side==="WAIT"?"--":fmt(a.tp1,6);
+ document.getElementById("tp2").textContent=a.side==="WAIT"?"--":fmt(a.tp2,6);
+ document.getElementById("tp3").textContent=a.side==="WAIT"?"--":fmt(a.tp3,6);
+ document.getElementById("rr").textContent=a.side==="WAIT"?"--":"1 به 3";
 
- setText("breakout",
-  a.breakoutUp?"شکست صعودی":
-  a.breakoutDown?"شکست نزولی":"بدون شکست"
- );
+ document.getElementById("signalReason").textContent=a.reason;
 
- $("reasons").innerHTML=a.reasons.map(r=>
-  `<div class="row"><span>${escapeHTML(r)}</span></div>`
- ).join("");
-
- setText("marketState",
-  a.direction==="BUY"?"تمایل صعودی":
-  a.direction==="SELL"?"تمایل نزولی":"خنثی"
- );
-
- $("marketState").className="value "+
-  (a.direction==="BUY"?"green":
-   a.direction==="SELL"?"red":"yellow");
+ const valid=a.side!=="WAIT" && !account.position;
+ document.getElementById("buyBtn").disabled=!valid || a.side!=="LONG";
+ document.getElementById("sellBtn").disabled=!valid || a.side!=="SHORT";
 }
 
-/* ================= اتصال زنده Binance ================= */
+/* =========================
+   حساب آزمایشی
+========================= */
 
-function connectStreams(){
- if(socket){
-  try{socket.close()}catch(e){}
+function calculatePosition(){
+ if(!analysis || analysis.side==="WAIT") return null;
+
+ const a=analysis;
+ const lev=+document.getElementById("leverage").value;
+ const riskPct=+document.getElementById("risk").value/100;
+
+ const riskCash=account.balance*riskPct;
+ const distance=Math.abs(a.entry-a.stop);
+
+ if(distance<=0 || account.balance<=0) return null;
+
+ let qty=riskCash/distance;
+
+ // محدودیت حجم بر اساس موجودی و اهرم
+ const maxNotional=account.balance*lev*0.9;
+ qty=Math.min(qty,maxNotional/a.entry);
+
+ const notional=qty*a.entry;
+ const margin=notional/lev;
+ const entryFee=notional*FEE;
+
+ if(margin+entryFee>account.balance){
+  qty=(account.balance*0.95)/(a.entry/lev+a.entry*FEE);
  }
 
- clearTimeout(reconnectTimer);
+ const finalNotional=qty*a.entry;
+ const finalMargin=finalNotional/lev;
+ const finalFee=finalNotional*FEE;
 
- const s=symbol().toLowerCase();
- const tf=interval();
-
- const streams=[
-  `${s}@kline_${tf}`,
-  `${s}@ticker`
- ];
-
- if(account.position && account.position.symbol.toLowerCase()!==s){
-  streams.push(`${account.position.symbol.toLowerCase()}@ticker`);
+ if(qty<=0 || finalMargin+finalFee>account.balance){
+  return null;
  }
 
- socket=new WebSocket(WS+streams.join("/"));
-
- socket.onopen=()=>{
-  reconnectAttempts=0;
-  setText("connection","● اتصال زنده برقرار است");
-  $("connection").style.color="var(--green)";
- };
-
- socket.onmessage=event=>{
-  try{
-   const packet=JSON.parse(event.data);
-   const d=packet.data;
-   if(!d) return;
-
-   if(d.e==="kline"){
-    const k=d.k;
-    const c={
-     time:Math.floor(k.t/1000),
-     open:Number(k.o),
-     high:Number(k.h),
-     low:Number(k.l),
-     close:Number(k.c),
-     volume:Number(k.v)
-    };
-
-    const last=candles[candles.length-1];
-
-    if(last && last.time===c.time){
-     candles[candles.length-1]=c;
-    }else{
-     candles.push(c);
-     if(candles.length>300) candles.shift();
-    }
-
-    candlesSeries.update({
-     time:c.time,
-     open:c.open,high:c.high,low:c.low,close:c.close
-    });
-
-    lastPrice=c.close;
-    setText("currentPrice",fmt(lastPrice));
-    setText("chartPrice",fmt(lastPrice));
-
-    if(Date.now()-lastAnalysisTime>2500){
-     lastAnalysisTime=Date.now();
-     calculateAnalysis();
-    }
-
-    monitorPosition(c.close);
-   }
-
-   if(d.e==="24hrTicker"){
-    const change=Number(d.P);
-    if(d.s===symbol()){
-     setText("change24",change.toFixed(2)+"٪");
-     $("change24").className="value "+(change>=0?"green":"red");
-     lastPrice=Number(d.c);
-     setText("currentPrice",fmt(lastPrice));
-     setText("chartPrice",fmt(lastPrice));
-    }
-
-    if(account.position && d.s===account.position.symbol){
-     monitorPosition(Number(d.c));
-    }
-   }
-  }catch(err){
-   console.error("WebSocket message error",err);
-  }
- };
-
- socket.onerror=()=>{
-  setText("connection","خطا در اتصال زنده");
-  $("connection").style.color="var(--red)";
- };
-
- socket.onclose=()=>{
-  setText("connection","اتصال قطع شد؛ تلاش مجدد...");
-  $("connection").style.color="var(--yellow)";
-
-  reconnectAttempts++;
-  const wait=Math.min(30000,2000*Math.pow(2,Math.min(reconnectAttempts,4)));
-
-  reconnectTimer=setTimeout(()=>{
-   if(!document.hidden) connectStreams();
-  },wait);
- };
-}
-
-/* ================= معاملات آزمایشی ================= */
-
-function openPaperPosition(side){
- if(!analysis){
-  alert("ابتدا اطلاعات بازار را دریافت کن.");
-  return;
- }
-
- if(account.position){
-  alert("یک معامله آزمایشی باز داری. ابتدا آن را ببند.");
-  return;
- }
-
- if(analysis.direction!==side){
-  if(!confirm("جهت معامله با سیگنال فعلی یکسان نیست. با این حال معامله آزمایشی باز شود؟")) return;
- }
-
- const price=lastPrice||analysis.price;
- const distance=analysis.distance;
- const risk=account.balance*RISK_PERCENT;
-
- if(price<=0 || distance<=0 || account.balance<=0){
-  alert("موجودی یا قیمت معتبر نیست.");
-  return;
- }
-
- const qty=Math.min(risk/distance,(account.balance*0.9)/price);
-
- if(!Number.isFinite(qty)||qty<=0){
-  alert("حجم معامله معتبر نیست.");
-  return;
- }
-
- const entryFee=qty*price*FEE;
-
- if(entryFee>=account.balance){
-  alert("موجودی برای این معامله کافی نیست.");
-  return;
- }
-
- const isBuy=side==="BUY";
-
- const p={
-  symbol:symbol(),
-  side,
-  entry:price,
+ return {
   qty,
-  remainingQty:qty,
-  stop:isBuy?price-distance:price+distance,
-  originalStop:isBuy?price-distance:price+distance,
-  tp1:isBuy?price+distance:price-distance,
-  tp2:isBuy?price+distance*2:price-distance*2,
-  tp3:isBuy?price+distance*3:price-distance*3,
-  hit1:false,
-  hit2:false,
-  openedAt:new Date().toISOString(),
-  entryFee,
-  realized:0
+  notional:finalNotional,
+  margin:finalMargin,
+  entryFee:finalFee,
+  leverage:lev,
+  riskCash
  };
+}
 
- account.balance-=entryFee;
- account.pnl-=entryFee;
- account.position=p;
+function openPosition(side){
+ if(account.position){
+  alert("ابتدا معامله باز فعلی را ببند.");
+  return;
+ }
+
+ if(!analysis || analysis.side!==side){
+  alert("در حال حاضر سیگنال معتبر برای این جهت وجود ندارد.");
+  return;
+ }
+
+ const sizing=calculatePosition();
+
+ if(!sizing){
+  alert("موجودی کافی یا شرایط مناسب برای بازکردن معامله وجود ندارد.");
+  return;
+ }
+
+ const a=analysis;
+ const entry=currentPrice;
+ const lev=sizing.leverage;
+
+ const liquidation=side==="LONG"
+  ?entry*(1-1/lev+MAINTENANCE)
+  :entry*(1+1/lev-MAINTENANCE);
+
+ if(lev>1){
+  const danger=side==="LONG"
+   ?a.stop<=liquidation
+   :a.stop>=liquidation;
+
+  if(danger){
+   alert("حد ضرر انتخاب‌شده به قیمت لیکویید تقریبی نزدیک است. با این اهرم معامله باز نمی‌شود.");
+   return;
+  }
+ }
+
+ account.balance-=sizing.margin+sizing.entryFee;
+ account.pnl-=sizing.entryFee;
+
+ account.position={
+  symbol:selectedSymbol(),
+  side,
+  entry,
+  stop:a.stop,
+  tp1:a.tp1,
+  tp2:a.tp2,
+  tp3:a.tp3,
+  initialQty:sizing.qty,
+  remainingQty:sizing.qty,
+  initialMargin:sizing.margin,
+  remainingMargin:sizing.margin,
+  leverage:lev,
+  liquidation,
+  entryFee:sizing.entryFee,
+  realized:-sizing.entryFee,
+  tp1Done:false,
+  tp2Done:false,
+  openedAt:Date.now()
+ };
 
  saveAccount();
- renderHistory();
- connectStreams();
-
- alert("معامله آزمایشی با موفقیت ثبت شد.");
+ updateAccountUI();
+ setSystem("معامله آزمایشی باز شد. هیچ سفارش واقعی ارسال نشده است.");
 }
 
 function closePartial(price,qty,reason){
  const p=account.position;
- if(!p || qty<=0) return;
+ if(!p) return;
 
  qty=Math.min(qty,p.remainingQty);
+ if(qty<=0) return;
 
- const gross=(p.side==="BUY"?
-  price-p.entry:p.entry-price)*qty;
+ const fraction=qty/p.remainingQty;
+ const marginPart=p.remainingMargin*fraction;
 
- const fee=price*qty*FEE;
- const net=gross-fee;
+ let gross=p.side==="LONG"
+  ?(price-p.entry)*qty
+  :(p.entry-price)*qty;
 
- account.balance+=net;
+ const exitFee=price*qty*FEE;
+ let net=gross-exitFee;
+
+ // در مدل مارجین ایزوله، زیان از مارجین باقی‌مانده بیشتر نمی‌شود
+ net=Math.max(net,-marginPart);
+
+ account.balance+=marginPart+net;
  account.pnl+=net;
  p.realized+=net;
- p.remainingQty-=qty;
 
- if(p.remainingQty<Math.max(p.qty*0.000000001,1e-12)){
+ p.remainingQty-=qty;
+ p.remainingMargin-=marginPart;
+
+ if(p.remainingQty< p.initialQty*0.000001){
+  p.remainingQty=0;
   finishPosition(price,reason);
  }else{
   saveAccount();
+  updateAccountUI();
  }
 }
 
@@ -1057,176 +780,388 @@ function finishPosition(price,reason){
  const p=account.position;
  if(!p) return;
 
+ if(p.remainingQty>0){
+  closePartial(price,p.remainingQty,reason);
+  return;
+ }
+
+ const result=p.realized;
+
  account.history.unshift({
   symbol:p.symbol,
   side:p.side,
+  leverage:p.leverage,
   entry:p.entry,
   exit:price,
-  pnl:p.realized,
-  status:reason,
-  time:new Date().toLocaleString("fa-IR")
+  pnl:result,
+  reason,
+  date:Date.now()
  });
 
  account.history=account.history.slice(0,100);
  account.position=null;
 
  saveAccount();
+ updateAccountUI();
  renderHistory();
- connectStreams();
+
+ setSystem("معامله آزمایشی بسته شد: "+reason+" | نتیجه: "+money(result));
 }
 
-function closeAllPosition(price,reason){
+function closeAll(){
  const p=account.position;
  if(!p) return;
-
- closePartial(price,p.remainingQty,reason);
+ closePartial(currentPrice,p.remainingQty,"بستن دستی");
+ if(account.position && account.position.remainingQty<=0){
+  finishPosition(currentPrice,"بستن دستی");
+ }
 }
 
-function monitorPosition(price){
+/* =========================
+   کنترل حد ضرر و اهداف
+========================= */
+
+function monitorPosition(){
  const p=account.position;
- if(!p || !Number.isFinite(price)||price<=0) return;
+ if(!p || !currentPrice) return;
 
- const isBuy=p.side==="BUY";
+ const price=currentPrice;
 
- // حد ضرر همیشه اولویت دارد.
- if((isBuy && price<=p.stop)||(!isBuy && price>=p.stop)){
-  closeAllPosition(p.stop,"حد ضرر");
+ const liquidated=p.side==="LONG"
+  ?price<=p.liquidation
+  :price>=p.liquidation;
+
+ if(liquidated){
+  // قیمت لیکویید فقط تخمینی است
+  closePartial(p.liquidation,p.remainingQty,"لیکویید تقریبی");
+  if(account.position && account.position.remainingQty<=0){
+   finishPosition(p.liquidation,"لیکویید تقریبی");
+  }
   return;
  }
 
- if(!p.hit1 && ((isBuy && price>=p.tp1)||(!isBuy && price<=p.tp1))){
-  p.hit1=true;
-  const amount=Math.min(p.qty/3,p.remainingQty);
-  closePartial(p.tp1,amount,"هدف اول");
+ const stopped=p.side==="LONG"
+  ?price<=p.stop
+  :price>=p.stop;
+
+ if(stopped){
+  closePartial(p.stop,p.remainingQty,"حد ضرر");
+  if(account.position && account.position.remainingQty<=0){
+   finishPosition(p.stop,"حد ضرر");
+  }
+  return;
+ }
+
+ const hit1=p.side==="LONG"?price>=p.tp1:price<=p.tp1;
+ const hit2=p.side==="LONG"?price>=p.tp2:price<=p.tp2;
+ const hit3=p.side==="LONG"?price>=p.tp3:price<=p.tp3;
+
+ if(hit1 && !p.tp1Done){
+  const q=p.initialQty*0.33;
+  p.tp1Done=true;
+  closePartial(price,q,"هدف اول");
   if(account.position){
    p.stop=p.entry;
-   saveAccount();
   }
  }
 
- if(account.position && !p.hit2 &&
-  ((isBuy && price>=p.tp2)||(!isBuy && price<=p.tp2))){
-  p.hit2=true;
-  const amount=Math.min(p.qty/3,p.remainingQty);
-  closePartial(p.tp2,amount,"هدف دوم");
-  if(account.position) saveAccount();
+ if(account.position && hit2 && !p.tp2Done){
+  const q=p.initialQty*0.33;
+  p.tp2Done=true;
+  closePartial(price,q,"هدف دوم");
  }
 
- if(account.position &&
-  ((isBuy && price>=p.tp3)||(!isBuy && price<=p.tp3))){
-  closeAllPosition(p.tp3,"هدف سوم");
+ if(account.position && hit3){
+  closePartial(price,p.remainingQty,"هدف سوم");
+  if(account.position && account.position.remainingQty<=0){
+   finishPosition(price,"هدف سوم");
+  }
  }
+
+ saveAccount();
+ updateAccountUI();
 }
 
-/* ================= حساب و تاریخچه ================= */
+/* =========================
+   نمایش حساب و معامله
+========================= */
 
-function renderAccount(){
- setText("balance",money(account.balance));
- setText("balance2",money(account.balance));
- setText("totalPnl",money(account.pnl));
-
+function updateAccountUI(){
  const p=account.position;
 
+ let floating=0;
+ let equity=account.balance;
+
  if(p){
-  $("openPosition").innerHTML=`
-   <div class="success-box">معامله آزمایشی فعال است.</div>
-   <div class="row"><span>ارز</span><strong>${escapeHTML(p.symbol)}</strong></div>
-   <div class="row"><span>نوع معامله</span><strong>${p.side}</strong></div>
-   <div class="row"><span>قیمت ورود</span><strong>${fmt(p.entry)}</strong></div>
-   <div class="row"><span>حد ضرر فعلی</span><strong class="red">${fmt(p.stop)}</strong></div>
-   <div class="row"><span>هدف اول</span><strong>${p.hit1?"ثبت شد":fmt(p.tp1)}</strong></div>
-   <div class="row"><span>هدف دوم</span><strong>${p.hit2?"ثبت شد":fmt(p.tp2)}</strong></div>
-   <div class="row"><span>هدف سوم</span><strong>${fmt(p.tp3)}</strong></div>
-   <div class="row"><span>حجم باقی‌مانده</span><strong>${fmt(p.remainingQty)}</strong></div>
-   <div class="row"><span>سود/زیان تحقق‌یافته</span><strong>${money(p.realized)}</strong></div>
-  `;
-  $("closePosition").style.display="inline-block";
- }else{
-  setText("openPosition","در حال حاضر معامله بازی وجود ندارد.");
-  $("closePosition").style.display="none";
+  floating=p.side==="LONG"
+   ?(currentPrice-p.entry)*p.remainingQty
+   :(p.entry-currentPrice)*p.remainingQty;
+
+  equity+=p.remainingMargin+floating;
  }
+
+ document.getElementById("balance").textContent=money(account.balance);
+ document.getElementById("equity").textContent=money(equity);
+ document.getElementById("pnl").textContent=money(account.pnl);
+ document.getElementById("unrealized").textContent=money(floating);
+
+ document.getElementById("pnl").className=account.pnl>=0?"green":"red";
+ document.getElementById("unrealized").className=floating>=0?"green":"red";
+
+ const box=document.getElementById("positionBox");
+ const closeBtn=document.getElementById("closeBtn");
+
+ if(!p){
+  box.textContent="در حال حاضر معامله بازی وجود ندارد.";
+  closeBtn.style.display="none";
+ }else{
+  closeBtn.style.display="block";
+
+  const side=p.side==="LONG"?"لانگ":"شورت";
+
+  box.innerHTML=
+   "<b>"+p.symbol+" | "+side+"</b><br>"+
+   "اهرم: "+p.leverage+"x<br>"+
+   "قیمت ورود: "+fmt(p.entry,6)+"<br>"+
+   "قیمت فعلی: "+fmt(currentPrice,6)+"<br>"+
+   "حد ضرر: "+fmt(p.stop,6)+"<br>"+
+   "هدف اول: "+fmt(p.tp1,6)+"<br>"+
+   "هدف دوم: "+fmt(p.tp2,6)+"<br>"+
+   "هدف سوم: "+fmt(p.tp3,6)+"<br>"+
+   "قیمت لیکویید تقریبی: "+fmt(p.liquidation,6)+"<br>"+
+   "حجم باقی‌مانده: "+fmt(p.remainingQty,6)+"<br>"+
+   "مارجین باقی‌مانده: "+money(p.remainingMargin)+"<br>"+
+   "سود/ضرر شناور: <b class='"+(floating>=0?"green":"red")+"'>"+money(floating)+"</b>";
+ }
+
+ renderHistory();
 }
 
 function renderHistory(){
- const body=$("history");
+ const body=document.getElementById("history");
+ body.innerHTML="";
 
- if(!account.history.length){
-  body.innerHTML='<tr><td colspan="6">هنوز معامله‌ای ثبت نشده است.</td></tr>';
-  return;
- }
+ account.history.forEach(h=>{
+  const tr=document.createElement("tr");
 
- body.innerHTML=account.history.map(h=>`
-  <tr>
-   <td>${escapeHTML(h.symbol)}</td>
-   <td>${escapeHTML(h.side)}</td>
-   <td>${fmt(h.entry)}</td>
-   <td>${fmt(h.exit)}</td>
-   <td class="${h.pnl>=0?"green":"red"}">${money(h.pnl)}</td>
-   <td>${escapeHTML(h.status)}</td>
-  </tr>
- `).join("");
+  const values=[
+   h.symbol,
+   h.side==="LONG"?"لانگ":"شورت",
+   h.leverage+"x",
+   fmt(h.entry,5),
+   fmt(h.exit,5),
+   money(h.pnl),
+   h.pnl>=0?"سود":"ضرر"
+  ];
+
+  values.forEach((v,i)=>{
+   const td=document.createElement("td");
+   td.textContent=v;
+   if(i===5 || i===6) td.className=h.pnl>=0?"green":"red";
+   tr.appendChild(td);
+  });
+
+  body.appendChild(tr);
+ });
 }
 
-/* ================= دکمه‌ها ================= */
+/* =========================
+   نمودار کندل
+========================= */
 
-$("paperBuy").addEventListener("click",()=>openPaperPosition("BUY"));
-$("paperSell").addEventListener("click",()=>openPaperPosition("SELL"));
+function drawChart(){
+ const canvas=document.getElementById("chart");
+ const ctx=canvas.getContext("2d");
 
-$("closePosition").addEventListener("click",()=>{
- if(!account.position) return;
+ const rect=canvas.getBoundingClientRect();
+ const dpr=window.devicePixelRatio||1;
 
- const p=account.position;
- if(p.symbol!==symbol()){
-  alert("برای بستن معامله، ابتدا "+p.symbol+" را انتخاب کن.");
-  return;
+ canvas.width=rect.width*dpr;
+ canvas.height=rect.height*dpr;
+
+ ctx.scale(dpr,dpr);
+
+ const w=rect.width;
+ const h=rect.height;
+
+ ctx.clearRect(0,0,w,h);
+
+ if(!candles.length) return;
+
+ const data=candles.slice(-65);
+ const max=Math.max(...data.map(x=>x.high));
+ const min=Math.min(...data.map(x=>x.low));
+ const range=max-min||1;
+
+ const top=15,bottom=25;
+ const chartH=h-top-bottom;
+ const step=w/data.length;
+ const bodyW=Math.max(2,step*0.58);
+
+ function y(price){
+  return top+(max-price)/range*chartH;
  }
 
+ ctx.font="10px Arial";
+ ctx.strokeStyle="#263950";
+ ctx.fillStyle="#91a5bd";
+
+ for(let i=0;i<=4;i++){
+  const yy=top+i*chartH/4;
+  ctx.beginPath();
+  ctx.moveTo(0,yy);
+  ctx.lineTo(w,yy);
+  ctx.stroke();
+  const val=max-(range*i/4);
+  ctx.fillText(fmt(val,4),5,yy-3);
+ }
+
+ data.forEach((c,i)=>{
+  const x=i*step+step/2;
+  const up=c.close>=c.open;
+  const color=up?"#00d69a":"#ff5573";
+
+  ctx.strokeStyle=color;
+  ctx.fillStyle=color;
+
+  ctx.beginPath();
+  ctx.moveTo(x,y(c.high));
+  ctx.lineTo(x,y(c.low));
+  ctx.stroke();
+
+  const oy=y(c.open);
+  const cy=y(c.close);
+  const bh=Math.max(1,Math.abs(cy-oy));
+
+  ctx.fillRect(x-bodyW/2,Math.min(oy,cy),bodyW,bh);
+ });
+
+ const closes=data.map(c=>c.close);
+ const e=ema(closes,20);
+
+ ctx.strokeStyle="#48a8ff";
+ ctx.lineWidth=1.4;
+ ctx.beginPath();
+
+ e.forEach((v,i)=>{
+  const x=i*step+step/2;
+  if(i===0) ctx.moveTo(x,y(v));
+  else ctx.lineTo(x,y(v));
+ });
+
+ ctx.stroke();
+}
+
+/* =========================
+   اتصال لحظه‌ای
+========================= */
+
+function connectSocket(){
+ if(socket){
+  try{socket.close()}catch(e){}
+ }
+
+ const symbol=selectedSymbol().toLowerCase();
+
+ socket=new WebSocket(
+  "wss://stream.binance.com:9443/ws/"+symbol+"@ticker"
+ );
+
+ socket.onmessage=(event)=>{
+  try{
+   const data=JSON.parse(event.data);
+   currentPrice=+data.c;
+
+   document.getElementById("price").textContent=fmt(currentPrice,6);
+
+   updateAccountUI();
+   monitorPosition();
+  }catch(e){}
+ };
+
+ socket.onerror=()=>{
+  setStatus("اتصال لحظه‌ای قطع شده؛ تلاش برای اتصال مجدد...");
+ };
+
+ socket.onclose=()=>{
+  setTimeout(()=>{
+   if(selectedSymbol().toLowerCase()===symbol){
+    connectSocket();
+   }
+  },4000);
+ };
+}
+
+/* =========================
+   رویدادها
+========================= */
+
+document.getElementById("refresh").addEventListener("click",async()=>{
+ await loadMarket();
+});
+
+document.getElementById("symbol").addEventListener("change",()=>{
+ loadMarket();
+ connectSocket();
+});
+
+document.getElementById("timeframe").addEventListener("change",()=>{
+ loadMarket();
+});
+
+document.getElementById("buyBtn").addEventListener("click",()=>{
+ if(confirm("معامله لانگ آزمایشی باز شود؟ هیچ سفارش واقعی ارسال نمی‌شود.")){
+  openPosition("LONG");
+ }
+});
+
+document.getElementById("sellBtn").addEventListener("click",()=>{
+ if(confirm("معامله شورت آزمایشی باز شود؟ هیچ سفارش واقعی ارسال نمی‌شود.")){
+  openPosition("SHORT");
+ }
+});
+
+document.getElementById("closeBtn").addEventListener("click",()=>{
  if(confirm("معامله آزمایشی بسته شود؟")){
-  closeAllPosition(lastPrice||p.entry,"بستن دستی");
+  closeAll();
  }
 });
 
-$("refresh").addEventListener("click",loadMarket);
-
-$("symbol").addEventListener("change",()=>{
- loadMarket();
-});
-
-$("timeframe").addEventListener("change",()=>{
- loadMarket();
-});
-
-$("resetAccount").addEventListener("click",()=>{
- if(account.position){
-  alert("ابتدا معامله باز را ببند.");
-  return;
- }
-
- if(!confirm("تمام تاریخچه و موجودی آزمایشی بازنشانی شود؟")) return;
+document.getElementById("resetAccount").addEventListener("click",()=>{
+ if(!confirm("تمام تاریخچه و حساب آزمایشی پاک و موجودی به ۱۰۰۰ دلار بازگردانده شود؟")) return;
 
  account={
-  balance:INITIAL_BALANCE,
+  balance:1000,
   pnl:0,
-  history:[],
-  position:null
+  position:null,
+  history:[]
  };
 
  saveAccount();
- renderHistory();
+ updateAccountUI();
+ setSystem("حساب آزمایشی بازنشانی شد.");
 });
 
-/* ================= شروع برنامه ================= */
+window.addEventListener("resize",drawChart);
 
-initChart();
-renderAccount();
-renderHistory();
-loadMarket();
+/* =========================
+   شروع برنامه
+========================= */
 
-document.addEventListener("visibilitychange",()=>{
- if(!document.hidden && (!socket||socket.readyState!==WebSocket.OPEN)){
-  connectStreams();
- }
-});
+async function start(){
+ updateAccountUI();
+ await loadMarket();
+ connectSocket();
+
+ if(refreshTimer) clearInterval(refreshTimer);
+
+ // هر ۶۰ ثانیه تحلیل کامل مجدداً دریافت می‌شود
+ refreshTimer=setInterval(()=>{
+  loadMarket();
+ },60000);
+}
+
+start();
 
 </script>
 </body>
