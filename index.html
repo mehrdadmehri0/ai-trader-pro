@@ -1,279 +1,600 @@
-<!DOCTYPE html> 
+?variant="standard" title="کد نسخه آزمایشی AI Trader Pro" id="73519"}
+```html
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080e1c">
 <title>AI Trader Pro</title>
 
 <style>
 *{box-sizing:border-box}
 body{
-margin:0;
-background:#090d14;
-color:#fff;
-font-family:Tahoma,Arial;
+ margin:0;background:#080e1c;color:#eaf0ff;
+ font-family:Tahoma,Arial,sans-serif;
 }
 header{
-padding:22px 16px;
-background:#111827;
-text-align:center;
-border-bottom:1px solid #263244;
+ padding:20px;background:#101b31;
+ border-bottom:1px solid #263653;
+ display:flex;justify-content:space-between;
+ align-items:center;flex-wrap:wrap;gap:12px;
 }
-.logo{font-size:25px;font-weight:bold;color:#36d995}
-.sub{font-size:12px;color:#aaa;margin-top:8px}
-.container{padding:15px;max-width:850px;margin:auto}
+.logo{font-size:23px;font-weight:bold;color:#42d9ff}
+.badge{
+ background:#163b35;color:#49e6a1;
+ padding:8px 13px;border-radius:20px;font-size:12px
+}
+.container{max-width:1200px;margin:auto;padding:16px}
+h2{font-size:18px;margin:12px 0}
+.grid{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+ gap:13px;margin:15px 0
+}
 .card{
-background:#121c29;
-border:1px solid #263244;
-border-radius:14px;
-padding:16px;
-margin-bottom:14px;
+ background:#111e34;border:1px solid #263653;
+ border-radius:13px;padding:17px
 }
-h3{margin:0 0 15px;color:#e5bd52}
-.coin{
-display:flex;
-justify-content:space-between;
-align-items:center;
-padding:13px 0;
-border-bottom:1px solid #263244;
-}
-.price{font-size:18px;font-weight:bold;color:#36d995}
-.status{color:#36d995;font-size:12px}
-.signal{
-font-size:22px;
-font-weight:bold;
-text-align:center;
-padding:15px;
-border-radius:10px;
-background:#1b2937;
-}
-.info{
-display:flex;
-justify-content:space-between;
-padding:9px 0;
-border-bottom:1px solid #263244;
-font-size:13px;
+.label{font-size:12px;color:#91a5c7}
+.value{font-size:22px;font-weight:bold;margin-top:12px}
+.green{color:#45e6a1}
+.red{color:#ff647c}
+.blue{color:#42d9ff}
+select,input{
+ background:#0a1427;color:white;border:1px solid #344967;
+ padding:12px;border-radius:8px;width:100%;margin:7px 0;
+ outline:none
 }
 button{
-background:#36d995;
-border:0;
-padding:12px 20px;
-border-radius:9px;
-font-weight:bold;
-font-size:15px;
-width:100%;
-margin-top:12px;
+ border:0;padding:12px 15px;border-radius:8px;
+ cursor:pointer;font-weight:bold;margin:4px 0
 }
-footer{text-align:center;color:#777;font-size:11px;padding:20px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.long{background:#087e60;color:white}
+.short{background:#a52c46;color:white}
+.neutral{background:#253a59;color:white}
+.close{background:#9e3346;color:white}
+.primary{background:#087fbd;color:white}
+.row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:12px 7px;border-bottom:1px solid #263653;text-align:center}
+th{color:#91a5c7}
+.table-wrap{overflow-x:auto}
+.signal{
+ padding:12px;border-radius:9px;background:#0a1427;
+ margin-top:12px;line-height:2
+}
+.small{font-size:12px;color:#91a5c7;line-height:1.9}
+.footer{text-align:center;color:#7286a8;font-size:11px;padding:25px}
+hr{border:0;border-top:1px solid #263653;margin:17px 0}
+.status{font-size:12px;margin-top:10px;color:#91a5c7}
 </style>
 </head>
 
 <body>
 
 <header>
-<div class="logo">AI TRADER PRO</div>
-<div class="sub">سیستم هوشمند تحلیل بازار ارز دیجیتال</div>
-<div class="sub" id="connection">در حال اتصال...</div>
+ <div class="logo">⚡ AI TRADER PRO</div>
+ <div class="badge">PAPER TRADING | آزمایشی</div>
 </header>
 
 <div class="container">
 
-<div class="card">
-<h3>قیمت لحظه‌ای بازار</h3>
+ <h2>📊 بازار ارزهای دیجیتال</h2>
 
-<div class="coin">
-<span>₿ بیت کوین BTC</span>
-<span class="price" id="BTC">---</span>
+ <div class="grid">
+  <div class="card">
+   <div class="label">بیت‌کوین BTC</div>
+   <div class="value" id="btc">در حال دریافت...</div>
+   <div class="small" id="btcChange">منبع: Binance</div>
+  </div>
+
+  <div class="card">
+   <div class="label">اتریوم ETH</div>
+   <div class="value" id="eth">در حال دریافت...</div>
+   <div class="small">منبع: Binance</div>
+  </div>
+
+  <div class="card">
+   <div class="label">سولانا SOL</div>
+   <div class="value" id="sol">در حال دریافت...</div>
+   <div class="small">منبع: Binance</div>
+  </div>
+
+  <div class="card">
+   <div class="label">موجودی آزمایشی</div>
+   <div class="value blue" id="balance">$1,000</div>
+   <div class="small">موجودی شبیه‌سازی‌شده</div>
+  </div>
+ </div>
+
+ <h2>🧠 تحلیل تکنیکال</h2>
+
+ <div class="card">
+  <label class="label">انتخاب ارز</label>
+  <select id="coin" onchange="analyze()">
+   <option value="BTCUSDT">Bitcoin / BTC</option>
+   <option value="ETHUSDT">Ethereum / ETH</option>
+   <option value="SOLUSDT">Solana / SOL</option>
+   <option value="BNBUSDT">BNB</option>
+   <option value="XRPUSDT">XRP</option>
+   <option value="DOGEUSDT">DOGE</option>
+  </select>
+
+  <div class="grid">
+   <div>
+    <div class="label">قیمت فعلی</div>
+    <div class="value blue" id="currentPrice">--</div>
+   </div>
+   <div>
+    <div class="label">RSI (14)</div>
+    <div class="value" id="rsi">--</div>
+   </div>
+   <div>
+    <div class="label">EMA 9</div>
+    <div class="value" id="ema9">--</div>
+   </div>
+   <div>
+    <div class="label">EMA 21</div>
+    <div class="value" id="ema21">--</div>
+   </div>
+  </div>
+
+  <div class="signal" id="signal">
+   در انتظار دریافت اطلاعات بازار...
+  </div>
+
+  <div class="status" id="marketStatus">در حال اتصال...</div>
+  <button class="primary" onclick="analyze()">🔄 به‌روزرسانی تحلیل</button>
+ </div>
+
+ <h2>⚙️ تنظیمات معامله آزمایشی</h2>
+
+ <div class="card">
+  <div class="row">
+   <div>
+    <label class="label">سرمایه ورودی (دلار)</label>
+    <input id="margin" type="number" value="20" min="1">
+   </div>
+
+   <div>
+    <label class="label">اهرم</label>
+    <select id="leverage">
+     <option value="1">1x</option>
+     <option value="2">2x</option>
+     <option value="3">3x</option>
+     <option value="5" selected>5x</option>
+     <option value="10">10x</option>
+     <option value="20">20x</option>
+     <option value="50">50x</option>
+     <option value="100">100x</option>
+    </select>
+   </div>
+
+   <div>
+    <label class="label">حد ضرر درصدی</label>
+    <input id="stop" type="number" value="2" min="0.1" max="50" step="0.1">
+   </div>
+
+   <div>
+    <label class="label">حد سود درصدی</label>
+    <input id="take" type="number" value="4" min="0.1" max="100" step="0.1">
+   </div>
+  </div>
+
+  <div class="signal" id="tradePreview">
+   پس از انتخاب تنظیمات، اطلاعات معامله نمایش داده می‌شود.
+  </div>
+
+  <button class="long" style="width:48%" onclick="openTrade('LONG')">
+   🟢 خرید / LONG
+  </button>
+
+  <button class="short" style="width:48%" onclick="openTrade('SHORT')">
+   🔴 فروش / SHORT
+  </button>
+
+  <p class="small">
+   معاملات این بخش کاملاً آزمایشی هستند. هیچ سفارشی به صرافی ارسال نمی‌شود.
+  </p>
+ </div>
+
+ <h2>📁 معاملات باز</h2>
+
+ <div class="card table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>ارز</th>
+     <th>جهت</th>
+     <th>اهرم</th>
+     <th>ورود</th>
+     <th>حد ضرر</th>
+     <th>حد سود</th>
+     <th>عملیات</th>
+    </tr>
+   </thead>
+   <tbody id="openTrades">
+    <tr><td colspan="7">هنوز معامله‌ای باز نیست.</td></tr>
+   </tbody>
+  </table>
+ </div>
+
+ <h2>📈 تاریخچه معاملات</h2>
+
+ <div class="card table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>ارز</th>
+     <th>جهت</th>
+     <th>قیمت ورود</th>
+     <th>قیمت خروج</th>
+     <th>سود / زیان</th>
+    </tr>
+   </thead>
+   <tbody id="history">
+    <tr><td colspan="5">تاریخچه‌ای وجود ندارد.</td></tr>
+   </tbody>
+  </table>
+ </div>
+
+ <h2>🛡️ مدیریت ریسک</h2>
+ <div class="card">
+  <div class="small">
+   • اهرم بالا احتمال لیکوییدشدن را افزایش می‌دهد.<br>
+   • حد ضرر را پیش از ورود مشخص کن.<br>
+   • تمام موجودی را وارد یک معامله نکن.<br>
+   • سیگنال تکنیکال تضمین‌کننده سود نیست.<br>
+   • قیمت لیکوییدشدن در این نسخه تخمینی محاسبه می‌شود و کارمزد و مارجین نگهداری صرافی را لحاظ نمی‌کند.
+  </div>
+ </div>
+
+ <div class="footer">
+  AI TRADER PRO — نسخه آزمایشی<br>
+  بدون اتصال به حساب معاملاتی و بدون اجرای سفارش واقعی
+ </div>
+
 </div>
-
-<div class="coin">
-<span>Ξ اتریوم ETH</span>
-<span class="price" id="ETH">---</span>
-</div>
-
-<div class="coin">
-<span>◎ سولانا SOL</span>
-<span class="price" id="SOL">---</span>
-</div>
-
-</div>
-
-<div class="card">
-<h3>موتور تحلیل هوشمند</h3>
-
-<div class="info">
-<span>ارز انتخابی</span>
-<select id="symbol" onchange="analyze()">
-<option value="BTCUSDT">Bitcoin</option>
-<option value="ETHUSDT">Ethereum</option>
-<option value="SOLUSDT" selected>Solana</option>
-</select>
-</div>
-
-<div class="info">
-<span>قیمت فعلی</span>
-<span id="current">---</span>
-</div>
-
-<div class="info">
-<span>RSI</span>
-<span id="rsi">---</span>
-</div>
-
-<div class="info">
-<span>EMA 9</span>
-<span id="ema9">---</span>
-</div>
-
-<div class="info">
-<span>EMA 21</span>
-<span id="ema21">---</span>
-</div>
-
-<div class="info">
-<span>حد سود پیشنهادی</span>
-<span id="tp">---</span>
-</div>
-
-<div class="info">
-<span>حد ضرر پیشنهادی</span>
-<span id="sl">---</span>
-</div>
-
-<h3 style="margin-top:20px">نتیجه تحلیل</h3>
-<div class="signal" id="signal">در انتظار تحلیل</div>
-
-<button onclick="analyze()">شروع تحلیل مجدد</button>
-</div>
-
-<div class="card">
-<h3>وضعیت سیستم</h3>
-<div class="info">
-<span>اتصال به بازار</span>
-<span id="market">در انتظار</span>
-</div>
-<div class="info">
-<span>آخرین به‌روزرسانی</span>
-<span id="updated">---</span>
-</div>
-</div>
-
-</div>
-
-<footer>
-AI TRADER PRO | نسخه 1.0
-<br><br>
-این سیستم ابزار تحلیل است و سودآوری سیگنال‌ها تضمین نمی‌شود.
-</footer>
 
 <script>
+const API = "https://api.binance.com/api/v3";
 
-const API="https://api.binance.com/api/v3";
+let prices = {};
+let candles = [];
+let current = 0;
+let analysisData = {};
+let balance = Number(localStorage.getItem("paperBalance") || 1000);
+let trades = JSON.parse(localStorage.getItem("paperTrades") || "[]");
+let history = JSON.parse(localStorage.getItem("paperHistory") || "[]");
+
+const $ = id => document.getElementById(id);
+
+function money(n){
+ return "$" + Number(n).toLocaleString("en-US",{
+  minimumFractionDigits:2,
+  maximumFractionDigits:4
+ });
+}
+
+function save(){
+ localStorage.setItem("paperBalance",balance);
+ localStorage.setItem("paperTrades",JSON.stringify(trades));
+ localStorage.setItem("paperHistory",JSON.stringify(history));
+}
+
+function ema(values,period){
+ if(values.length < period) return null;
+ let k=2/(period+1);
+ let result=values[0];
+ for(let i=1;i<values.length;i++){
+  result=values[i]*k+result*(1-k);
+ }
+ return result;
+}
+
+function rsi(values,period=14){
+ if(values.length<=period) return null;
+ let gain=0,loss=0;
+ for(let i=values.length-period;i<values.length;i++){
+  let change=values[i]-values[i-1];
+  if(change>0) gain+=change;
+  else loss-=change;
+ }
+ if(loss===0) return 100;
+ let rs=(gain/period)/(loss/period);
+ return 100-(100/(1+rs));
+}
 
 async function getPrice(symbol){
-const r=await fetch(API+"/ticker/price?symbol="+symbol);
-if(!r.ok)throw Error("API Error");
-const d=await r.json();
-return Number(d.price);
+ const response=await fetch(API+"/ticker/price?symbol="+symbol);
+ if(!response.ok) throw new Error("Price API error");
+ const data=await response.json();
+ return Number(data.price);
 }
 
-function EMA(data,period){
-let k=2/(period+1);
-let e=data[0];
-for(let i=1;i<data.length;i++){
-e=data[i]*k+e*(1-k);
-}
-return e;
-}
+async function marketOverview(){
+ try{
+  const symbols=["BTCUSDT","ETHUSDT","SOLUSDT"];
+  const results=await Promise.all(symbols.map(getPrice));
 
-function RSI(data){
-let gains=0,losses=0;
-for(let i=data.length-15;i<data.length;i++){
-let diff=data[i]-data[i-1];
-if(diff>0)gains+=diff;
-else losses-=diff;
-}
-if(losses===0)return 100;
-let rs=(gains/14)/(losses/14);
-return 100-(100/(1+rs));
-}
+  $("btc").textContent=money(results[0]);
+  $("eth").textContent=money(results[1]);
+  $("sol").textContent=money(results[2]);
 
-async function updatePrices(){
-try{
-for(let s of ["BTCUSDT","ETHUSDT","SOLUSDT"]){
-let p=await getPrice(s);
-document.getElementById(s.slice(0,3)).innerText=
-p.toLocaleString("en-US",{maximumFractionDigits:4})+" $";
-}
-document.getElementById("connection").innerText="● اتصال برقرار است";
-document.getElementById("market").innerText="متصل";
-document.getElementById("updated").innerText=new Date().toLocaleTimeString("fa-IR");
-}catch(e){
-document.getElementById("connection").innerText="خطا در اتصال به بازار";
-document.getElementById("market").innerText="قطع اتصال";
-}
+  symbols.forEach((s,i)=>prices[s]=results[i]);
+  $("marketStatus").textContent="اتصال به بازار برقرار است.";
+ }catch(e){
+  $("marketStatus").textContent=
+   "دریافت اطلاعات بازار ناموفق بود. اتصال اینترنت یا دسترسی API را بررسی کن.";
+ }
 }
 
 async function analyze(){
-const symbol=document.getElementById("symbol").value;
-const signal=document.getElementById("signal");
+ const symbol=$("coin").value;
+ $("signal").textContent="در حال تحلیل بازار...";
 
-signal.innerText="در حال تحلیل...";
-try{
+ try{
+  const response=await fetch(
+   API+"/klines?symbol="+symbol+"&interval=15m&limit=100"
+  );
 
-const p=await getPrice(symbol);
+  if(!response.ok) throw new Error("Kline error");
 
-const r=await fetch(API+
-"/klines?symbol="+symbol+"&interval=1h&limit=100");
+  const data=await response.json();
+  candles=data.map(x=>Number(x[4]));
 
-if(!r.ok)throw Error("Data Error");
+  current=candles[candles.length-1];
+  prices[symbol]=current;
 
-const candles=await r.json();
-const closes=candles.map(x=>Number(x[4]));
+  const r=rsi(candles);
+  const e9=ema(candles,9);
+  const e21=ema(candles,21);
 
-const rsi=RSI(closes);
-const ema9=EMA(closes.slice(-40),9);
-const ema21=EMA(closes.slice(-60),21);
+  analysisData={rsi:r,ema9:e9,ema21:e21};
 
-document.getElementById("current").innerText=p.toFixed(5)+" $";
-document.getElementById("rsi").innerText=rsi.toFixed(2);
-document.getElementById("ema9").innerText=ema9.toFixed(5);
-document.getElementById("ema21").innerText=ema21.toFixed(5);
+  $("currentPrice").textContent=money(current);
+  $("rsi").textContent=r.toFixed(2);
+  $("ema9").textContent=money(e9);
+  $("ema21").textContent=money(e21);
 
-let result="انتظار";
-let color="#e5bd52";
+  let signal="HOLD";
+  let reason="شرایط بازار برای ورود روشن نیست.";
 
-if(ema9>ema21 && rsi>50 && rsi<70){
-result="سیگنال خرید";
-color="#36d995";
+  if(r<35 && e9>e21){
+   signal="BUY";
+   reason="RSI پایین‌تر از 35 و EMA 9 بالاتر از EMA 21 است.";
+  }else if(r>65 && e9<e21){
+   signal="SELL";
+   reason="RSI بالاتر از 65 و EMA 9 پایین‌تر از EMA 21 است.";
+  }else if(e9>e21){
+   reason="روند کوتاه‌مدت صعودی است، اما شرط کامل سیگنال خرید برقرار نیست.";
+  }else if(e9<e21){
+   reason="روند کوتاه‌مدت نزولی است، اما شرط کامل سیگنال فروش برقرار نیست.";
+  }
+
+  const color=signal==="BUY"?"green":
+              signal==="SELL"?"red":"blue";
+
+  $("signal").innerHTML=
+   "سیگنال تحلیلی: <b class='"+color+"'>"+signal+"</b><br>"+
+   "دلیل: "+reason+
+   "<br>تایم‌فریم: 15 دقیقه"+
+   "<br><span class='small'>این سیگنال ساده و آموزشی است و توصیه قطعی خرید یا فروش نیست.</span>";
+
+  $("marketStatus").textContent=
+   "آخرین تحلیل: "+new Date().toLocaleTimeString("fa-IR");
+
+  updatePreview();
+  renderTrades();
+
+ }catch(e){
+  $("signal").textContent="خطا در دریافت داده‌های تحلیل. دوباره تلاش کن.";
+ }
 }
-else if(ema9<ema21 && rsi<50 && rsi>30){
-result="سیگنال فروش";
-color="#ff6262";
+
+function updatePreview(){
+ const margin=Number($("margin").value);
+ const lev=Number($("leverage").value);
+ const stop=Number($("stop").value);
+ const take=Number($("take").value);
+
+ if(!margin || !lev || !stop || !take || !current){
+  $("tradePreview").textContent="اطلاعات تنظیمات کامل نیست.";
+  return;
+ }
+
+ const size=margin*lev;
+ const loss=size*stop/100;
+ const profit=size*take/100;
+
+ $("tradePreview").innerHTML=
+  "ارزش اسمی معامله: <b>"+money(size)+"</b><br>"+
+  "سرمایه درگیر: <b>"+money(margin)+"</b><br>"+
+  "زیان احتمالی تا حد ضرر: <b class='red'>-"+money(loss)+"</b><br>"+
+  "سود احتمالی تا حد سود: <b class='green'>+"+money(profit)+"</b><br>"+
+  "نسبت سود به زیان: <b>"+(take/stop).toFixed(2)+"</b>";
 }
 
-document.getElementById("tp").innerText=(p*1.02).toFixed(5)+" $";
-document.getElementById("sl").innerText=(p*0.99).toFixed(5)+" $";
+function openTrade(side){
+ const symbol=$("coin").value;
+ const margin=Number($("margin").value);
+ const lev=Number($("leverage").value);
+ const stop=Number($("stop").value);
+ const take=Number($("take").value);
 
-signal.innerText=result;
-signal.style.color=color;
+ if(!current){
+  alert("ابتدا اطلاعات بازار را دریافت کن.");
+  return;
+ }
 
-document.getElementById("updated").innerText=
-new Date().toLocaleTimeString("fa-IR");
+ if(!margin || margin<=0 || !lev || stop<=0 || take<=0){
+  alert("مقادیر معامله معتبر نیستند.");
+  return;
+ }
 
-}catch(e){
-signal.innerText="خطا در دریافت اطلاعات بازار";
-signal.style.color="#ff6262";
+ if(margin>balance){
+  alert("موجودی آزمایشی کافی نیست.");
+  return;
+ }
+
+ if(stop>=100/lev){
+  alert("حد ضرر انتخاب‌شده برای این اهرم بیش از حد بزرگ است. مقدار کوچک‌تری انتخاب کن.");
+  return;
+ }
+
+ const entry=current;
+ const stopPrice=side==="LONG"
+  ?entry*(1-stop/100)
+  :entry*(1+stop/100);
+
+ const takePrice=side==="LONG"
+  ?entry*(1+take/100)
+  :entry*(1-take/100);
+
+ balance-=margin;
+
+ trades.push({
+  id:Date.now(),
+  symbol,
+  side,
+  margin,
+  leverage:lev,
+  entry,
+  stopPrice,
+  takePrice
+ });
+
+ save();
+ renderTrades();
+ updateBalance();
+
+ alert("معامله آزمایشی با موفقیت ثبت شد.");
 }
 
+function calculatePnl(trade,price){
+ const direction=trade.side==="LONG"?1:-1;
+ const notional=trade.margin*trade.leverage;
+ return notional*((price-trade.entry)/trade.entry)*direction;
 }
 
-updatePrices();
-analyze();
+async function updateTrades(){
+ for(const trade of [...trades]){
+  try{
+   const price=await getPrice(trade.symbol);
+   prices[trade.symbol]=price;
 
-setInterval(updatePrices,15000);
-setInterval(analyze,60000);
+   let shouldClose=false;
 
+   if(trade.side==="LONG"){
+    if(price<=trade.stopPrice || price>=trade.takePrice)
+     shouldClose=true;
+   }else{
+    if(price>=trade.stopPrice || price<=trade.takePrice)
+     shouldClose=true;
+   }
+
+   if(shouldClose) closeTrade(trade.id,price);
+  }catch(e){}
+ }
+ renderTrades();
+}
+
+function closeTrade(id,price=null){
+ const index=trades.findIndex(t=>t.id===id);
+ if(index<0)return;
+
+ const trade=trades[index];
+ const exit=price || prices[trade.symbol] || trade.entry;
+ const pnl=calculatePnl(trade,exit);
+
+ balance+=trade.margin+pnl;
+
+ history.unshift({
+  symbol:trade.symbol,
+  side:trade.side,
+  entry:trade.entry,
+  exit,
+  pnl
+ });
+
+ trades.splice(index,1);
+ save();
+ renderTrades();
+ renderHistory();
+ updateBalance();
+}
+
+function renderTrades(){
+ const body=$("openTrades");
+
+ if(!trades.length){
+  body.innerHTML='<tr><td colspan="7">هنوز معامله‌ای باز نیست.</td></tr>';
+  return;
+ }
+
+ body.innerHTML=trades.map(t=>{
+  const price=prices[t.symbol] || t.entry;
+  const pnl=calculatePnl(t,price);
+
+  return `<tr>
+   <td>${t.symbol}</td>
+   <td class="${t.side==="LONG"?"green":"red"}">${t.side}</td>
+   <td>${t.leverage}x</td>
+   <td>${money(t.entry)}</td>
+   <td>${money(t.stopPrice)}</td>
+   <td>${money(t.takePrice)}</td>
+   <td>
+    <button class="close" onclick="closeTrade(${t.id})">بستن</button>
+    <div class="${pnl>=0?"green":"red"}">${money(pnl)}</div>
+   </td>
+  </tr>`;
+ }).join("");
+}
+
+function renderHistory(){
+ const body=$("history");
+
+ if(!history.length){
+  body.innerHTML='<tr><td colspan="5">تاریخچه‌ای وجود ندارد.</td></tr>';
+  return;
+ }
+
+ body.innerHTML=history.slice(0,30).map(t=>`
+  <tr>
+   <td>${t.symbol}</td>
+   <td>${t.side}</td>
+   <td>${money(t.entry)}</td>
+   <td>${money(t.exit)}</td>
+   <td class="${t.pnl>=0?"green":"red"}">${money(t.pnl)}</td>
+  </tr>
+ `).join("");
+}
+
+function updateBalance(){
+ $("balance").textContent=money(balance);
+}
+
+["margin","leverage","stop","take"].forEach(id=>{
+ $(id).addEventListener("input",updatePreview);
+});
+
+async function start(){
+ updateBalance();
+ renderHistory();
+ renderTrades();
+ await marketOverview();
+ await analyze();
+ updatePreview();
+
+ setInterval(marketOverview,10000);
+ setInterval(analyze,60000);
+ setInterval(updateTrades,10000);
+}
+
+start();
 </script>
+
 </body>
 </html>
+```
