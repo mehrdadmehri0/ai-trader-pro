@@ -2277,6 +2277,428 @@ async function start() {
 
 document.addEventListener("DOMContentLoaded", start);
 window.addEventListener("beforeunload", () => { if (state.timer) clearInterval(state.timer); if (state.socketRetry) clearTimeout(state.socketRetry); if (state.socket) state.socket.close(); });
+   /* =====================================================
+   AI TRADER PRO - ADAPTIVE STRATEGY ENGINE V2
+   جایگزین موتور سیگنال و بک‌تست قبلی
+   ===================================================== */
+
+function adaptiveTrend(candles) {
+  if (!candles || candles.length < 60) return "NEUTRAL";
+
+  const closes = candles.map(c => c.close);
+  const e20 = ema(closes, 20);
+  const e50 = ema(closes, 50);
+  const e200 = ema(closes, Math.min(200, closes.length));
+
+  const last = closes.at(-1);
+  const fast = e20.at(-1);
+  const mid = e50.at(-1);
+  const slow = e200.at(-1);
+
+  if (last > fast && fast > mid && mid > slow) return "LONG";
+  if (last < fast && fast < mid && mid < slow) return "SHORT";
+
+  return "NEUTRAL";
+}
+
+function aggregateCandles(candles, seconds) {
+  const groups = new Map();
+
+  for (const c of candles) {
+    const bucket = Math.floor(c.time / seconds) * seconds;
+
+    if (!groups.has(bucket)) {
+      groups.set(bucket, {
+        time: bucket,
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+        volume: c.volume
+      });
+    } else {
+      const g = groups.get(bucket);
+      g.high = Math.max(g.high, c.high);
+      g.low = Math.min(g.low, c.low);
+      g.close = c.close;
+      g.volume += c.volume;
+    }
+  }
+
+  return [...groups.values()].sort((a, b) => a.time - b.time);
+}
+
+function getHigherTimeframeTrend(candles, currentTime) {
+  const intervalSeconds = {
+    "1m": 60,
+    "3m": 180,
+    "5m": 300,
+    "15m": 900,
+    "30m": 1800,
+    "1h": 3600,
+    "2h": 7200,
+    "4h": 14400
+  };
+
+  const base = intervalSeconds[state.interval] || 900;
+
+  let higher = base <= 900 ? 3600 :
+               base <= 3600 ? 14400 :
+               86400;
+
+  const aggregated = aggregateCandles(candles, higher);
+
+  // فقط کندل‌های تایم‌فریم بالاتر که قبل از زمان فعلی بسته شده‌اند
+  const completed = aggregated.filter(
+    c => c.time + higher <= currentTime
+  );
+
+  if (completed.length < 60) return "NEUTRAL";
+
+  return adaptiveTrend(completed);
+}
+
+/* =====================================================
+   STRICT SIGNAL GENERATOR
+   ===================================================== */
+
+function makeSignal(a, mtf) {
+  const direction = a.direction;
+
+  if (!a || direction === "NEUTRAL") {
+    return {
+      signal: "بدون معامله",
+      direction: "NEUTRAL",
+      entry: a ? a.price : 0,
+      sl: null,
+      tp1: null,
+      tp2: null,
+      tp3: null,
+      score: 0,
+      reason: "جهت مشخصی در بازار وجود ندارد."
+    };
+  }
+
+  const long = direction === "LONG";
+  const side = long ? 1 : -1;
+
+  const frames = ["15m", "1h", "4h"];
+  const valid = frames.filter(
+    tf => mtf && mtf[tf] && mtf[tf].direction !== "نامشخص"
+  );
+
+  const aligned = valid.filter(
+    tf => mtf[tf].direction === direction
+  ).length;
+
+  const trendCorrect = long
+    ? a.trend === "صعودی"
+    : a.trend === "نزولی";
+
+  const macdCorrect = long
+    ? a.macdHist > 0
+    : a.macdHist < 0;
+
+  const rsiCorrect = long
+    ? a.rsi >= 48 && a.rsi <= 68
+    : a.rsi >= 32 && a.rsi <= 52;
+
+  const priceCorrect = long
+    ? a.price > a.ema20 && a.ema20 > a.ema50
+    : a.price < a.ema20 && a.ema20 < a.ema50;
+
+  const volumeCorrect = a.volume && a.volume.ratio >= 0.75;
+
+  const strengthCorrect = a.adx >= 18;
+  const confidenceCorrect = a.confidence >= 25;
+
+  let score = 0;
+  if (trendCorrect) score += 20;
+  if (macdCorrect) score += 15;
+  if (rsiCorrect) score += 15;
+  if (priceCorrect) score += 15;
+  if (volumeCorrect) score += 10;
+  if (strengthCorrect) score += 10;
+  if (confidenceCorrect) score += 10;
+  if (aligned >= 2) score += 15;
+
+  const checks = [
+    trendCorrect,
+    macdCorrect,
+    rsiCorrect,
+    priceCorrect,
+    volumeCorrect,
+    strengthCorrect,
+    confidenceCorrect,
+    aligned >= 2
+  ];
+
+  const passed = checks.filter(Boolean).length;
+
+  if (passed < 7 || score < 85) {
+    return {
+      signal: "بدون معامله",
+      direction: "NEUTRAL",
+      entry: a.price,
+      sl: null,
+      tp1: null,
+      tp2: null,
+      tp3: null,
+      score,
+      reason: "فیلترهای روند، مومنتوم، حجم و تأیید چندتایم‌فریمی کامل نیستند."
+    };
+  }
+
+  const entry = a.price;
+
+  // فاصله حد ضرر متناسب با نوسان بازار
+  const distance = Math.max(
+    a.atr * 1.8,
+    entry * 0.0025
+  );
+
+  return {
+    signal: long ? "سیگنال خرید" : "سیگنال فروش",
+    direction,
+    entry,
+    sl: entry - side * distance,
+    tp1: entry + side * distance * 1.5,
+    tp2: entry + side * distance * 2.5,
+    tp3: entry + side * distance * 3.5,
+    score,
+    reason:
+      `تأیید ${aligned} تایم‌فریم؛ ` +
+      `ADX=${fmt(a.adx)}؛ RSI=${fmt(a.rsi)}؛ ` +
+      `امتیاز فیلترها=${score}.`
+  };
+}
+
+/* =====================================================
+   WALK FORWARD BACKTEST V2
+   ===================================================== */
+
+function backtestStrategy(candles, options) {
+  if (!candles || candles.length < 200) {
+    throw new Error("برای بک‌تست معتبر حداقل ۲۰۰ کندل لازم است.");
+  }
+
+  const start = Math.max(100, candles.length - options.count);
+
+  let balance = options.capital;
+  let peak = balance;
+  let maxDD = 0;
+
+  const trades = [];
+  const equity = [
+    { time: candles[start].time, value: balance }
+  ];
+
+  let totalCosts = 0;
+  let grossWin = 0;
+  let grossLoss = 0;
+  let longCount = 0;
+  let shortCount = 0;
+  let longPnl = 0;
+  let shortPnl = 0;
+  let lastExitIndex = -100;
+
+  const costRate = (options.fee + options.slip) / 100;
+
+  for (let i = start; i < candles.length - 2; i++) {
+
+    // فاصله اجباری بین معاملات
+    if (i - lastExitIndex < 3) continue;
+
+    if (balance <= 0) break;
+
+    let a;
+
+    try {
+      a = calcAt(candles.slice(0, i + 1));
+    } catch (e) {
+      continue;
+    }
+
+    const direction = a.direction;
+
+    if (direction === "NEUTRAL") continue;
+
+    const long = direction === "LONG";
+    const side = long ? 1 : -1;
+
+    // فیلترهای اصلی
+    if (a.adx < 18) continue;
+    if (a.confidence < 25) continue;
+
+    if (long) {
+      if (a.trend !== "صعودی") continue;
+      if (a.macdHist <= 0) continue;
+      if (a.rsi < 48 || a.rsi > 68) continue;
+      if (!(a.price > a.ema20 && a.ema20 > a.ema50)) continue;
+    } else {
+      if (a.trend !== "نزولی") continue;
+      if (a.macdHist >= 0) continue;
+      if (a.rsi < 32 || a.rsi > 52) continue;
+      if (!(a.price < a.ema20 && a.ema20 < a.ema50)) continue;
+    }
+
+    // تأیید تایم‌فریم بالاتر، بدون استفاده از کندل آینده
+    const higherTrend = getHigherTimeframeTrend(
+      candles.slice(0, i + 1),
+      candles[i].time
+    );
+
+    if (higherTrend !== direction) continue;
+
+    // ورود در بازشدن کندل بعدی
+    const next = candles[i + 1];
+    const entry = next.open;
+
+    if (!Number.isFinite(entry) || entry <= 0) continue;
+
+    const distance = Math.max(
+      a.atr * 1.8,
+      entry * 0.0025
+    );
+
+    const riskMoney = balance * options.risk / 100;
+
+    const qtyByRisk = riskMoney / distance;
+    const qtyByCapital = balance / entry;
+
+    const qty = Math.min(qtyByRisk, qtyByCapital);
+
+    if (!Number.isFinite(qty) || qty <= 0) continue;
+
+    const sl = entry - side * distance;
+    const tp = entry + side * distance * 2.5;
+
+    let exit = null;
+    let reason = "Time Exit";
+
+    const maxHold = Math.min(i + 25, candles.length - 1);
+    let exitIndex = maxHold;
+
+    for (let j = i + 1; j <= maxHold; j++) {
+      const c = candles[j];
+
+      const stopHit = side === 1
+        ? c.low <= sl
+        : c.high >= sl;
+
+      const targetHit = side === 1
+        ? c.high >= tp
+        : c.low <= tp;
+
+      // اگر هر دو در یک کندل لمس شوند، حد ضرر مقدم است
+      if (stopHit) {
+        exit = sl;
+        reason = "SL";
+        exitIndex = j;
+        break;
+      }
+
+      if (targetHit) {
+        exit = tp;
+        reason = "TP";
+        exitIndex = j;
+        break;
+      }
+
+      if (j === maxHold) {
+        exit = c.close;
+      }
+    }
+
+    if (exit === null) {
+      exit = candles[exitIndex].close;
+    }
+
+    const gross = (exit - entry) * qty * side;
+
+    // هزینه ورود و خروج فقط یک بار کسر می‌شود
+    const costs =
+      (entry * qty + exit * qty) * costRate;
+
+    const net = gross - costs;
+
+    balance += net;
+    totalCosts += costs;
+
+    if (net > 0) grossWin += net;
+    else grossLoss += Math.abs(net);
+
+    if (long) {
+      longCount++;
+      longPnl += net;
+    } else {
+      shortCount++;
+      shortPnl += net;
+    }
+
+    trades.push({
+      direction,
+      entry,
+      exit,
+      sl,
+      tp,
+      gross,
+      costs,
+      pnl: net,
+      reason,
+      time: candles[exitIndex].time
+    });
+
+    peak = Math.max(peak, balance);
+
+    const dd = peak > 0
+      ? (peak - balance) / peak * 100
+      : 0;
+
+    maxDD = Math.max(maxDD, dd);
+
+    equity.push({
+      time: candles[exitIndex].time,
+      value: balance
+    });
+
+    lastExitIndex = exitIndex;
+    i = exitIndex;
+  }
+
+  const wins = trades.filter(t => t.pnl > 0).length;
+  const losses = trades.filter(t => t.pnl <= 0).length;
+
+  const pf = grossLoss > 0
+    ? grossWin / grossLoss
+    : grossWin > 0 ? Infinity : 0;
+
+  return {
+    balance,
+    trades,
+    equity,
+    grossWin,
+    grossLoss,
+    totalCosts,
+    maxDD,
+    winRate: trades.length
+      ? wins / trades.length * 100
+      : 0,
+    pf,
+    longCount,
+    shortCount,
+    longPnl,
+    shortPnl,
+    wins,
+    losses,
+    returnPct:
+      (balance - options.capital) / options.capital * 100
+  };
+}
+
+/* =====================================================
+   END OF ADAPTIVE STRATEGY ENGINE V2
+   ===================================================== */
    </script>
 </body>
 </html>
