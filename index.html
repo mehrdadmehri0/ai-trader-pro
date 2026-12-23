@@ -3086,6 +3086,502 @@ function getStrategyDescription() {
 /* =========================================
    STARTUP VALIDATION
    ========================================= */
+   /* =========================================
+   AI TRADER PRO - STRATEGY & BACKTEST V2
+   ========================================= */
+
+/* ---------- کندل تثبیتی سخت‌گیرانه‌تر ---------- */
+
+candleConfirmation = function(candles, direction, analysis) {
+  if (!candles || candles.length < 30 || !direction || !analysis) {
+    return {
+      confirmed: false,
+      status: "در انتظار تثبیت",
+      reason: "داده کافی نیست."
+    };
+  }
+
+  const c = candles[candles.length - 1];
+  const p = candles[candles.length - 2];
+
+  const range = Math.max(c.high - c.low, 1e-10);
+  const body = Math.abs(c.close - c.open);
+  const bodyRatio = body / range;
+  const closePosition = (c.close - c.low) / range;
+
+  const pattern = candlePattern(candles);
+  const volumeRatio = analysis.volume?.ratio ?? 1;
+
+  if (direction === 1) {
+    const strongClose = closePosition >= 0.70;
+    const breakout = c.close > p.high;
+    const bullishPattern = [
+      "پوشای صعودی",
+      "پین‌بار صعودی"
+    ].includes(pattern);
+
+    const volumeOK = volumeRatio >= 0.80;
+
+    const confirmed =
+      c.close > c.open &&
+      bodyRatio >= 0.40 &&
+      strongClose &&
+      volumeOK &&
+      (breakout || bullishPattern);
+
+    return {
+      confirmed,
+      status: confirmed
+        ? "تثبیت صعودی تأیید شد"
+        : "در انتظار تثبیت صعودی",
+      reason: confirmed
+        ? "بسته‌شدن قدرتمند کندل و تأیید شکست یا الگوی صعودی."
+        : "قدرت بسته‌شدن یا تأیید شکست کافی نیست."
+    };
+  }
+
+  const strongClose = closePosition <= 0.30;
+  const breakdown = c.close < p.low;
+  const bearishPattern = [
+    "پوشای نزولی",
+    "پین‌بار نزولی"
+  ].includes(pattern);
+
+  const volumeOK = volumeRatio >= 0.80;
+
+  const confirmed =
+    c.close < c.open &&
+    bodyRatio >= 0.40 &&
+    strongClose &&
+    volumeOK &&
+    (breakdown || bearishPattern);
+
+  return {
+    confirmed,
+    status: confirmed
+      ? "تثبیت نزولی تأیید شد"
+      : "در انتظار تثبیت نزولی",
+    reason: confirmed
+      ? "بسته‌شدن قدرتمند کندل و تأیید شکست یا الگوی نزولی."
+      : "قدرت بسته‌شدن یا تأیید شکست کافی نیست."
+  };
+};
+
+
+/* ---------- فیلترهای ورود ---------- */
+
+buildTradePlan = function(analysis, candles) {
+  if (!analysis || !candles || candles.length < 120) {
+    return {
+      valid: false,
+      direction: 0,
+      reason: "داده کافی برای صدور سیگنال وجود ندارد."
+    };
+  }
+
+  const direction = analysis.direction;
+
+  if (!direction) {
+    return {
+      valid: false,
+      direction: 0,
+      reason: "بازار جهت مشخصی ندارد."
+    };
+  }
+
+  // جلوگیری از ورود در بازار کم‌روند
+  if (!Number.isFinite(analysis.adx) || analysis.adx < 18) {
+    return {
+      valid: false,
+      direction,
+      reason: "قدرت روند برای ورود کافی نیست؛ احتمال بازار رنج وجود دارد."
+    };
+  }
+
+  // فیلتر هم‌جهتی میانگین‌ها
+  const bullishTrend =
+    analysis.ema9 > analysis.ema21 &&
+    analysis.ema21 > analysis.ema50;
+
+  const bearishTrend =
+    analysis.ema9 < analysis.ema21 &&
+    analysis.ema21 < analysis.ema50;
+
+  if (direction === 1 && !bullishTrend) {
+    return {
+      valid: false,
+      direction,
+      reason: "میانگین‌های متحرک هنوز روند صعودی هماهنگ ندارند."
+    };
+  }
+
+  if (direction === -1 && !bearishTrend) {
+    return {
+      valid: false,
+      direction,
+      reason: "میانگین‌های متحرک هنوز روند نزولی هماهنگ ندارند."
+    };
+  }
+
+  // فیلتر RSI
+  if (direction === 1 && (analysis.rsi < 50 || analysis.rsi > 70)) {
+    return {
+      valid: false,
+      direction,
+      reason: "RSI برای ورود خرید در محدوده مناسبی نیست."
+    };
+  }
+
+  if (direction === -1 && (analysis.rsi > 50 || analysis.rsi < 30)) {
+    return {
+      valid: false,
+      direction,
+      reason: "RSI برای ورود فروش در محدوده مناسبی نیست."
+    };
+  }
+
+  // فیلتر MACD
+  if (direction === 1 && analysis.macd <= 0) {
+    return {
+      valid: false,
+      direction,
+      reason: "MACD هنوز مومنتوم صعودی را تأیید نمی‌کند."
+    };
+  }
+
+  if (direction === -1 && analysis.macd >= 0) {
+    return {
+      valid: false,
+      direction,
+      reason: "MACD هنوز مومنتوم نزولی را تأیید نمی‌کند."
+    };
+  }
+
+  // جلوگیری از ورود با اطمینان پایین
+  if (analysis.confidence < 22) {
+    return {
+      valid: false,
+      direction,
+      reason: "اختلاف قدرت خریداران و فروشندگان کافی نیست."
+    };
+  }
+
+  const confirmation = candleConfirmation(
+    candles,
+    direction,
+    analysis
+  );
+
+  const entry = analysis.price;
+  const distance = Math.max(
+    analysis.atr * 1.4,
+    entry * 0.0025
+  );
+
+  const sl = direction === 1
+    ? entry - distance
+    : entry + distance;
+
+  // هدف اصلی با نسبت ریسک به بازده ۲ به ۱
+  const tp1 = direction === 1
+    ? entry + distance * 1.5
+    : entry - distance * 1.5;
+
+  const tp2 = direction === 1
+    ? entry + distance * 2
+    : entry - distance * 2;
+
+  const tp3 = direction === 1
+    ? entry + distance * 2.8
+    : entry - distance * 2.8;
+
+  const rr = Math.abs(tp2 - entry) / distance;
+
+  const valid = confirmation.confirmed && rr >= 1.8;
+
+  return {
+    valid,
+    direction,
+    entry,
+    sl,
+    tp1,
+    tp2,
+    tp3,
+    rr,
+    confirmation,
+    reason: valid
+      ? "روند، مومنتوم و کندل تثبیتی تأیید شدند."
+      : confirmation.reason
+  };
+};
+
+
+/* ---------- محاسبه هزینه معاملات ---------- */
+
+tradeCosts = function(entry, exit, quantity, feePercent, slippagePercent) {
+  const turnover = (entry + exit) * quantity;
+
+  const fee = turnover * feePercent / 100;
+  const slippage = turnover * slippagePercent / 100;
+
+  return {
+    fee,
+    slippage,
+    total: fee + slippage
+  };
+};
+
+
+/* ---------- موتور بک‌تست اصلاح‌شده ---------- */
+
+runBacktestEngine = function(allCandles, settings) {
+  const candles = allCandles.slice(-settings.count);
+
+  if (candles.length < 150) {
+    throw new Error("برای بک‌تست حداقل ۱۵۰ کندل لازم است.");
+  }
+
+  const result = emptyBacktestResult(settings);
+
+  let capital = settings.capital;
+  let peakEquity = capital;
+  let maxDrawdown = 0;
+  let openTrade = null;
+
+  const riskPercent = Math.min(
+    Math.max(settings.risk, 0.1),
+    2
+  );
+
+  result.equity.push({
+    time: candles[0].time,
+    value: capital
+  });
+
+  function finishTrade(exitPrice, reason, exitTime) {
+    if (!openTrade) return;
+
+    const gross =
+      (exitPrice - openTrade.entry) *
+      openTrade.quantity *
+      openTrade.direction;
+
+    const costs = tradeCosts(
+      openTrade.entry,
+      exitPrice,
+      openTrade.quantity,
+      settings.fee,
+      settings.slippage
+    );
+
+    const net = gross - costs.total;
+
+    capital += net;
+    result.costs += costs.total;
+
+    if (net >= 0) {
+      result.wins++;
+      result.grossProfit += net;
+    } else {
+      result.losses++;
+      result.grossLoss += Math.abs(net);
+    }
+
+    if (openTrade.direction > 0) {
+      result.longCount++;
+      result.longPnl += net;
+    } else {
+      result.shortCount++;
+      result.shortPnl += net;
+    }
+
+    result.trades.push({
+      number: result.trades.length + 1,
+      direction: openTrade.direction,
+      entry: openTrade.entry,
+      exit: exitPrice,
+      pnl: net,
+      grossPnl: gross,
+      reason,
+      entryTime: openTrade.entryTime,
+      exitTime,
+      costs: costs.total
+    });
+
+    openTrade = null;
+  }
+
+  for (let i = 120; i < candles.length; i++) {
+    const current = candles[i];
+
+    // ابتدا معامله قبلی را بررسی می‌کنیم.
+    if (openTrade) {
+      let exit = null;
+      let reason = "";
+
+      if (openTrade.direction === 1) {
+        const hitSL = current.low <= openTrade.sl;
+        const hitTP = current.high >= openTrade.tp;
+
+        // اگر هر دو در یک کندل لمس شوند، حد ضرر مقدم است.
+        if (hitSL) {
+          exit = openTrade.sl;
+          reason = "Stop Loss";
+        } else if (hitTP) {
+          exit = openTrade.tp;
+          reason = "Take Profit";
+        }
+      } else {
+        const hitSL = current.high >= openTrade.sl;
+        const hitTP = current.low <= openTrade.tp;
+
+        if (hitSL) {
+          exit = openTrade.sl;
+          reason = "Stop Loss";
+        } else if (hitTP) {
+          exit = openTrade.tp;
+          reason = "Take Profit";
+        }
+      }
+
+      if (exit !== null) {
+        finishTrade(exit, reason, current.time);
+      }
+    }
+
+    // سیگنال فقط با کندل بسته‌شده فعلی ساخته می‌شود.
+    // ورود در بازشدن کندل بعدی انجام می‌شود.
+    if (
+      !openTrade &&
+      i < candles.length - 1 &&
+      capital > 0
+    ) {
+      const history = candles.slice(0, i + 1);
+
+      const analysis = analyzeMarket(history);
+      const plan = buildTradePlan(analysis, history);
+
+      if (plan.valid) {
+        const nextCandle = candles[i + 1];
+        const entry = nextCandle.open;
+
+        const stopDistance = Math.max(
+          analysis.atr * 1.4,
+          entry * 0.0025
+        );
+
+        const stop = plan.direction === 1
+          ? entry - stopDistance
+          : entry + stopDistance;
+
+        let quantity = calculatePositionSize(
+          capital,
+          entry,
+          stop,
+          riskPercent
+        );
+
+        // محدودیت ارزش اسمی برای جلوگیری از اهرم پنهان
+        const maxNotional = capital * 2;
+        const maxQuantity = maxNotional / entry;
+
+        quantity = Math.min(quantity, maxQuantity);
+
+        if (
+          Number.isFinite(quantity) &&
+          quantity > 0 &&
+          entry > 0
+        ) {
+          openTrade = {
+            direction: plan.direction,
+            entry,
+            sl: stop,
+            tp: plan.direction === 1
+              ? entry + stopDistance * 2
+              : entry - stopDistance * 2,
+            quantity,
+            entryTime: nextCandle.time
+          };
+        }
+      }
+    }
+
+    // محاسبه ارزش حساب با احتساب سود/زیان شناور
+    let markedEquity = capital;
+
+    if (openTrade) {
+      const unrealized =
+        (current.close - openTrade.entry) *
+        openTrade.quantity *
+        openTrade.direction;
+
+      const estimatedCosts = tradeCosts(
+        openTrade.entry,
+        current.close,
+        openTrade.quantity,
+        settings.fee,
+        settings.slippage
+      ).total;
+
+      markedEquity += unrealized - estimatedCosts;
+    }
+
+    peakEquity = Math.max(peakEquity, markedEquity);
+
+    const drawdown = peakEquity > 0
+      ? (peakEquity - markedEquity) / peakEquity * 100
+      : 0;
+
+    maxDrawdown = Math.max(maxDrawdown, drawdown);
+
+    result.equity.push({
+      time: current.time,
+      value: markedEquity
+    });
+  }
+
+  // بستن معامله باز در آخرین قیمت داده‌ها
+  if (openTrade) {
+    const last = candles[candles.length - 1];
+
+    finishTrade(
+      last.close,
+      "پایان داده‌های بک‌تست",
+      last.time
+    );
+
+    result.equity[result.equity.length - 1] = {
+      time: last.time,
+      value: capital
+    };
+  }
+
+  result.finalCapital = capital;
+  result.netProfit = capital - settings.capital;
+  result.maxDrawdown = maxDrawdown;
+
+  result.winRate = result.trades.length
+    ? result.wins / result.trades.length * 100
+    : 0;
+
+  result.profitFactor = result.grossLoss > 0
+    ? result.grossProfit / result.grossLoss
+    : result.grossProfit > 0
+      ? Infinity
+      : 0;
+
+  return result;
+};
+
+
+/* ---------- اصلاح اعتبارسنجی حساب ---------- */
+
+validatePaperAccount();
+
+console.info("AI TRADER PRO strategy V2 loaded.");
+console.info("Backtest uses next-candle entries and mark-to-market drawdown.");
+
+/* =============== END STRATEGY V2 =============== */
    </script>
 </body>
 </html>
