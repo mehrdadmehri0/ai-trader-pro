@@ -137,6 +137,12 @@ line-height:1.9
 #chart{height:390px;width:100%}
 #forecastChart{height:230px;width:100%}
 #equityChart{height:210px;width:100%}
+#watchlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#watchlist button{padding:8px;font-size:11px}
+.progress{height:9px;background:#26384e;border-radius:20px;overflow:hidden;margin:12px 0}
+.progress>div{height:100%;width:0;background:var(--green);transition:width .25s}
+strong{display:block;margin-top:5px;line-height:1.7;overflow-wrap:anywhere}
+.chart{min-width:0}
 .pills{
 display:flex;
 flex-wrap:wrap;
@@ -214,7 +220,7 @@ padding:15px
 <header>
 <div class="logo">AI TRADER PRO</div>
 <div class="sub">
-ADVANCED MARKET ANALYSIS · 12-CANDLE FORECAST · WALK-FORWARD BACKTEST
+MULTI-TIMEFRAME ANALYSIS · 12-CANDLE SCENARIOS · WALK-FORWARD BACKTEST
 </div>
 <div class="sub" id="connection">
 در حال اتصال به بازار...
@@ -314,8 +320,7 @@ ADVANCED MARKET ANALYSIS · 12-CANDLE FORECAST · WALK-FORWARD BACKTEST
 <div id="chart"></div>
 
 <div class="notice">
-نمودار اصلی کندل‌های بسته‌شده را نشان می‌دهد.
-داده زنده فقط قیمت را به‌روزرسانی می‌کند.
+نمودار اصلی کندل‌های بسته‌شده را نشان می‌دهد. قیمت زنده از تیکر دریافت می‌شود؛ کندل جاری تا بسته‌شدن وارد تحلیل نمی‌شود. خطوط EMA و VWAP و سطوح فیبوناچی/حمایت‌مقاومت با کلیدهای بالا قابل نمایش یا پنهان‌سازی هستند.
 </div>
 
 <div class="row">
@@ -518,7 +523,7 @@ ADVANCED MARKET ANALYSIS · 12-CANDLE FORECAST · WALK-FORWARD BACKTEST
 AI TRADER PRO — ابزار تحلیل و معاملات آزمایشی
 </footer>
 <script>
-   "use strict";
+"use strict";
 
 /* =========================================
    AI TRADER PRO - CORE ENGINE
@@ -536,6 +541,14 @@ const fmt = (n, d = 2) =>
       })
     : "--";
 
+function loadSavedPaper() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("atp_paper") || "null");
+    if (saved && typeof saved === "object") return saved;
+  } catch (e) { console.warn("Saved paper account could not be read", e); }
+  return { initialBalance: 1000, balance: 1000, trades: [], history: [] };
+}
+
 const state = {
   symbol: "BTCUSDT",
   interval: "15m",
@@ -545,15 +558,28 @@ const state = {
   forecast: null,
   mainChart: null,
   forecastChart: null,
-  equityChart: null,
+     equityChart: null,
   candleSeries: null,
   forecastSeries: [],
+  overlaySeries: {},
+  priceLines: [],
+  socketRetry: null,
+  socketDelay: 1000,
   auto: true,
   timer: null,
   socket: null,
-  paper: JSON.parse(localStorage.getItem("atp_paper") || '{"balance":100,"trades":[],"history":[]}'),
+  paper: loadSavedPaper(),
+  dataSource: "---",
+  loading: false,
   backtest: null
 };
+
+if (!state.paper || !Number.isFinite(Number(state.paper.balance))) {
+  state.paper = { initialBalance: 1000, balance: 1000, trades: [], history: [] };
+}
+if (!Array.isArray(state.paper.trades)) state.paper.trades = [];
+if (!Array.isArray(state.paper.history)) state.paper.history = [];
+if (!Number.isFinite(Number(state.paper.initialBalance))) state.paper.initialBalance = 1000;
 
 const TIMEFRAMES = {
   "1m": "1m",
@@ -601,7 +627,8 @@ function getInterval() {
 }
 
 function savePaper() {
-  localStorage.setItem("atp_paper", JSON.stringify(state.paper));
+  try { localStorage.setItem("atp_paper", JSON.stringify(state.paper)); }
+  catch (e) { console.warn("Paper account could not be saved", e); }
 }
 
 /* =========================================
@@ -609,39 +636,69 @@ function savePaper() {
    ========================================= */
 
 function normalizeBinance(rows) {
-  return rows.map(k => ({
+  return normalizeCandles(rows.map(k => ({
     time: Math.floor(Number(k[0]) / 1000),
-    open: Number(k[1]),
-    high: Number(k[2]),
-    low: Number(k[3]),
-    close: Number(k[4]),
-    volume: Number(k[5])
-  }));
+    open: Number(k[1]), high: Number(k[2]), low: Number(k[3]),
+    close: Number(k[4]), volume: Number(k[5])
+  })));
+}
+
+function normalizeCandles(rows) {
+  const clean = rows.filter(c =>
+    Number.isFinite(c.time) && Number.isFinite(c.open) &&
+    Number.isFinite(c.high) && Number.isFinite(c.low) &&
+    Number.isFinite(c.close) && Number.isFinite(c.volume) &&
+    c.open > 0 && c.high >= c.low && c.high >= c.open &&
+    c.high >= c.close && c.low <= c.open && c.low <= c.close
+  );
+  const unique = new Map();
+  clean.forEach(c => unique.set(c.time, c));
+  return [...unique.values()].sort((a, b) => a.time - b.time);
+}
+
+function intervalSeconds(interval) {
+  const map = { "1m":60, "3m":180, "5m":300, "15m":900,
+    "30m":1800, "1h":3600, "2h":7200, "4h":14400, "1d":86400 };
+  return map[interval] || 900;
+}
+
+function closedCandles(candles, interval) {
+  const cutoff = Math.floor(Date.now() / 1000) - intervalSeconds(interval);
+  return candles.filter(c => c.time + intervalSeconds(interval) <= cutoff);
 }
 
 function normalizeBybit(rows) {
-  return rows.slice().reverse().map(k => ({
+  return normalizeCandles(rows.map(k => ({
     time: Math.floor(Number(k[0]) / 1000),
-    open: Number(k[1]),
-    high: Number(k[2]),
-    low: Number(k[3]),
-    close: Number(k[4]),
-    volume: Number(k[5])
-  }));
+    open: Number(k[1]), high: Number(k[2]), low: Number(k[3]),
+    close: Number(k[4]), volume: Number(k[5])
+  })));
+}
+
+async function fetchJson(url, timeoutMs = 12000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(url, { signal: controller.signal, cache: "no-store" });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return await response.json();
+  } finally { clearTimeout(timer); }
 }
 
 async function fetchBinance(symbol, interval, limit = 1000) {
-  const url =
-    `${BINANCE}/klines?symbol=${encodeURIComponent(symbol)}` +
-    `&interval=${encodeURIComponent(interval)}&limit=${limit}`;
-
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("Binance HTTP " + response.status);
-
-  const data = await response.json();
-  if (!Array.isArray(data)) throw new Error("Invalid Binance data");
-
-  return normalizeBinance(data);
+  const query = `symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}`;
+  const hosts = ["https://api.binance.com/api/v3", "https://api1.binance.com/api/v3", "https://data-api.binance.vision/api/v3"];
+  let lastError;
+  for (const host of hosts) {
+    try {
+      const data = await fetchJson(`${host}/klines?${query}`);
+      if (!Array.isArray(data)) throw new Error("Invalid Binance data");
+      const candles = normalizeBinance(data);
+      if (candles.length >= 100) return candles;
+      throw new Error("Binance returned too few candles");
+    } catch (e) { lastError = e; }
+  }
+  throw lastError || new Error("Binance unavailable");
 }
 
 async function fetchBybit(symbol, interval, limit = 1000) {
@@ -661,11 +718,8 @@ async function fetchBybit(symbol, interval, limit = 1000) {
     `${BYBIT}/kline?category=spot&symbol=${encodeURIComponent(symbol)}` +
     `&interval=${map[interval] || "15"}&limit=${limit}`;
 
-  const response = await fetch(url);
-  if (!response.ok) throw new Error("Bybit HTTP " + response.status);
-
-  const data = await response.json();
-  if (!data.result || !Array.isArray(data.result.list)) {
+  const data = await fetchJson(url);
+  if (data.retCode !== 0 || !data.result || !Array.isArray(data.result.list)) {
     throw new Error("Invalid Bybit data");
   }
 
@@ -674,10 +728,18 @@ async function fetchBybit(symbol, interval, limit = 1000) {
 
 async function loadCandles(symbol, interval, limit = 1000) {
   try {
-    return await fetchBinance(symbol, interval, limit);
+    const data = closedCandles(await fetchBinance(symbol, interval, limit), interval);
+    if (data.length >= 100) {
+      state.dataSource = "Binance Spot";
+      return data;
+    }
+    throw new Error("Binance returned too few closed candles");
   } catch (e) {
     console.warn("Binance unavailable; trying Bybit", e);
-    return await fetchBybit(symbol, interval, limit);
+    const data = closedCandles(await fetchBybit(symbol, interval, limit), interval);
+    if (data.length < 100) throw new Error("داده کندل بسته‌شده کافی از صرافی‌ها دریافت نشد.");
+    state.dataSource = "Bybit Spot";
+    return data;
   }
 }
 
@@ -1162,28 +1224,20 @@ function calcAt(candles) {
    ========================================= */
 
 async function getMtf(symbol) {
+  const originalSource = state.dataSource;
   const intervals = ["15m", "1h", "4h"];
   const results = {};
 
-  for (const tf of intervals) {
+  await Promise.all(intervals.map(async tf => {
     try {
       const data = await loadCandles(symbol, tf, 250);
       const a = calcAt(data);
-
-      results[tf] = {
-        direction: a.direction,
-        trend: a.trend,
-        confidence: a.confidence
-      };
+      results[tf] = { direction: a.direction, trend: a.trend, confidence: a.confidence };
     } catch (e) {
-      results[tf] = {
-        direction: "نامشخص",
-        trend: "نامشخص",
-        confidence: 0
-      };
+      results[tf] = { direction: "نامشخص", trend: "نامشخص", confidence: 0 };
     }
-  }
-
+  }));
+  state.dataSource = originalSource;
   return results;
 }
 
@@ -1227,8 +1281,7 @@ function forecastModel(candles, analysis, count = 12) {
 
   const longMomentum = reg.slope;
 
-  let momentum =
-    shortMomentum * 0.6 + longMomentum * 0.4;
+  let momentum = shortMomentum * 0.55 + longMomentum * 0.45;
 
   const directionFactor =
     analysis.direction === "LONG" ? 1 :
@@ -1236,9 +1289,10 @@ function forecastModel(candles, analysis, count = 12) {
 
   momentum =
     momentum * 0.65 +
-    directionFactor * atr * 0.035;
+    directionFactor * atr * 0.02;
+  momentum = Math.max(-atr * 0.18, Math.min(atr * 0.18, momentum));
 
-  const volatility = atr * 0.65;
+  const volatility = atr * 0.8;
   const center = [];
   const upper = [];
   const lower = [];
@@ -1295,74 +1349,39 @@ function forecastModel(candles, analysis, count = 12) {
    ========================================= */
 
 function makeSignal(a, mtf) {
-  const longCount = ["15m", "1h", "4h"].filter(
-    tf => mtf[tf] && mtf[tf].direction === "LONG"
-  ).length;
-
-  const shortCount = ["15m", "1h", "4h"].filter(
-    tf => mtf[tf] && mtf[tf].direction === "SHORT"
-  ).length;
-
+  const frames = ["15m", "1h", "4h"];
+  const validFrames = frames.filter(tf => mtf[tf] && mtf[tf].direction !== "نامشخص");
+  const longCount = validFrames.filter(tf => mtf[tf].direction === "LONG").length;
+  const shortCount = validFrames.filter(tf => mtf[tf].direction === "SHORT").length;
   let direction = a.direction;
-  let score = direction === "LONG" ? a.bull : a.bear;
-
+  let score = direction === "LONG" ? a.bull : direction === "SHORT" ? a.bear : 0;
   if (direction === "LONG") score += longCount * 5;
   if (direction === "SHORT") score += shortCount * 5;
-
-  const aligned = direction === "LONG"
-    ? longCount >= 2
-    : shortCount >= 2;
-
-  const enoughStrength =
-    score >= 65 &&
-    a.adx >= 12 &&
-    a.confidence >= 12;
-
+  const aligned = direction === "LONG" ? longCount >= 2 : direction === "SHORT" ? shortCount >= 2 : false;
+  const momentumAgrees = direction === "LONG" ? a.macdHist > 0 : direction === "SHORT" ? a.macdHist < 0 : false;
+  const rsiNotExtreme = direction === "LONG" ? a.rsi < 75 : direction === "SHORT" ? a.rsi > 25 : false;
+  const enoughStrength = score >= 65 && a.adx >= 15 && a.confidence >= 18 && momentumAgrees && rsiNotExtreme;
   if (!enoughStrength || !aligned || direction === "NEUTRAL") {
-    return {
-      signal: "بدون معامله",
-      direction: "NEUTRAL",
-      entry: a.price,
-      sl: null,
-      tp1: null,
-      tp2: null,
-      tp3: null,
-      score,
-      reason:
-        "قدرت سیگنال یا تأیید تایم‌فریم‌ها کافی نیست؛ برای جلوگیری از ورودهای ضعیف صبر کنید."
-    };
+    const reasons = [];
+    if (!aligned) reasons.push("هم‌جهتی حداقل دو تایم‌فریم از سه تایم‌فریم برقرار نیست");
+    if (a.adx < 15) reasons.push("قدرت روند پایین است");
+    if (a.confidence < 18) reasons.push("اختلاف قدرت خریدار و فروشنده کافی نیست");
+    if (!momentumAgrees) reasons.push("مومنتوم با جهت سیگنال هم‌سو نیست");
+    if (!rsiNotExtreme) reasons.push("RSI در ناحیه افراطی قرار دارد");
+    if (score < 65) reasons.push("امتیاز ترکیبی به حد نصاب نرسیده است");
+    return { signal: "بدون معامله", direction: "NEUTRAL", entry: a.price, sl: null, tp1: null, tp2: null, tp3: null, score, reason: reasons.join("؛ ") + ". صبر برای موقعیت باکیفیت‌تر." };
   }
-
   const entry = a.price;
   const distance = Math.max(a.atr * 1.5, entry * 0.002);
-
-  let sl, tp1, tp2, tp3;
-
-  if (direction === "LONG") {
-    sl = entry - distance;
-    tp1 = entry + distance;
-    tp2 = entry + distance * 2;
-    tp3 = entry + distance * 3;
-  } else {
-    sl = entry + distance;
-    tp1 = entry - distance;
-    tp2 = entry - distance * 2;
-    tp3 = entry - distance * 3;
-  }
-
+  const side = direction === "LONG" ? 1 : -1;
   return {
-    signal: direction === "LONG" ? "سیگنال خرید" : "سیگنال فروش",
-    direction,
-    entry,
-    sl,
-    tp1,
-    tp2,
-    tp3,
+    signal: direction === "LONG" ? "سیگنال خرید" : "سیگنال فروش", direction, entry,
+    sl: entry - side * distance,
+    tp1: entry + side * distance,
+    tp2: entry + side * distance * 2,
+    tp3: entry + side * distance * 3,
     score,
-    reason:
-      `قدرت امتیاز ${Math.round(score)}، تأیید چندتایم‌فریمی ` +
-      `${direction === "LONG" ? longCount : shortCount} از ۳، ` +
-      `ADX برابر ${fmt(a.adx)}.`
+    reason: `تأیید ${direction === "LONG" ? longCount : shortCount} تایم‌فریم از ۳؛ ADX=${fmt(a.adx)}؛ RSI=${fmt(a.rsi)}؛ حجم ${a.volume.text}.`
   };
 }
 
@@ -1431,6 +1450,10 @@ function initCharts() {
       wickUpColor: "#16c784",
       wickDownColor: "#ea3943"
     });
+    state.overlaySeries.ema9 = addLine(state.mainChart, "#e9bd58", 1);
+    state.overlaySeries.ema21 = addLine(state.mainChart, "#69aaff", 1);
+    state.overlaySeries.ema50 = addLine(state.mainChart, "#b58aff", 2);
+    state.overlaySeries.vwap = addLine(state.mainChart, "#24d69a", 2, 2);
   }
 
   state.forecastChart = createChart("forecastChart");
@@ -1458,7 +1481,7 @@ function initCharts() {
 
 function resizeCharts() {
   for (const [chartId, chart] of [
-    ["mainChart", state.mainChart],
+    ["chart", state.mainChart],
     ["forecastChart", state.forecastChart],
     ["equityChart", state.equityChart]
   ]) {
@@ -1471,16 +1494,61 @@ function resizeCharts() {
 
 function renderChart(candles) {
   if (!state.candleSeries) return;
+  state.candleSeries.setData(candles.map(c => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
+  const closes = candles.map(c => c.close);
+  const lines = {
+    ema9: ema(closes, 9), ema21: ema(closes, 21), ema50: ema(closes, 50)
+  };
+  Object.entries(lines).forEach(([key, values]) => {
+    const series = state.overlaySeries[key];
+    if (series) series.setData(candles.map((c, i) => ({ time: c.time, value: values[i] })));
+  });
+  const vw = vwap(candles);
+  if (state.overlaySeries.vwap) state.overlaySeries.vwap.setData(candles.slice(-120).map(c => ({ time: c.time, value: vw })));
+  applyChartOverlays();
+}
 
-  state.candleSeries.setData(
-    candles.map(c => ({
-      time: c.time,
-      open: c.open,
-      high: c.high,
-      low: c.low,
-      close: c.close
-    }))
-  );
+function applyChartOverlays() {
+  const toggles = { ema9: "showEMA9", ema21: "showEMA21", ema50: "showEMA50", vwap: "showVWAP" };
+  Object.entries(toggles).forEach(([key, id]) => {
+    const series = state.overlaySeries[key];
+    if (series) series.applyOptions({ visible: $(id) ? $(id).checked : true });
+  });
+  if (!state.candleSeries || !state.analysis) return;
+  state.priceLines.forEach(line => { try { state.candleSeries.removePriceLine(line); } catch (e) {} });
+  state.priceLines = [];
+  const add = (price, title, color) => {
+    if (Number.isFinite(price) && price > 0) state.priceLines.push(state.candleSeries.createPriceLine({ price, title, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true }));
+  };
+  if (!$('showSR') || $('showSR').checked) {
+    const sw = swings(state.candles);
+    add(sw.lows.at(-1)?.price, "Support", "#24d69a");
+    add(sw.highs.at(-1)?.price, "Resistance", "#ff6677");
+  }
+  if (!$('showFib') || $('showFib').checked) {
+    add(state.analysis.fib.fib382, "Fib 38.2", "#69aaff");
+    add(state.analysis.fib.fib50, "Fib 50", "#b58aff");
+    add(state.analysis.fib.fib618, "Fib 61.8", "#e9bd58");
+  }
+  if (!$('showFVG') || $('showFVG').checked) {
+    state.analysis.fvg.slice(-3).forEach((zone, i) => {
+      const color = zone.type === "bullish" ? "#24d69a" : "#ff6677";
+      add(zone.low, (zone.type === "bullish" ? "Bull FVG " : "Bear FVG ") + (i + 1), color);
+      add(zone.high, "FVG edge", color);
+    });
+  }
+  const markers = [];
+  const last = state.candles.at(-1);
+  if ((!$('showMarkers') || $('showMarkers').checked) && state.lastSignal && state.lastSignal.direction !== "NEUTRAL") {
+    markers.push({ time: last.time, position: state.lastSignal.direction === "LONG" ? "belowBar" : "aboveBar", color: state.lastSignal.direction === "LONG" ? "#24d69a" : "#ff6677", shape: state.lastSignal.direction === "LONG" ? "arrowUp" : "arrowDown", text: state.lastSignal.direction === "LONG" ? "BUY" : "SELL" });
+  }
+  if ((!$('showStructure') || $('showStructure').checked) && state.candles.length > 30) {
+    const sw = swings(state.candles);
+    const priorHigh = sw.highs.at(-1), priorLow = sw.lows.at(-1);
+    if (priorHigh && last.close > priorHigh.price) markers.push({ time: last.time, position: "aboveBar", color: "#69aaff", shape: "circle", text: "BOS ↑" });
+    if (priorLow && last.close < priorLow.price) markers.push({ time: last.time, position: "belowBar", color: "#b58aff", shape: "circle", text: "BOS ↓" });
+  }
+  if (state.candleSeries.setMarkers) state.candleSeries.setMarkers(markers);
 }
 
 function renderForecast(forecast) {
@@ -1503,6 +1571,8 @@ function renderForecast(forecast) {
     ...forecast.lower
   ];
 
+  const visible = !$("showForecast") || $("showForecast").checked;
+  state.forecastSeries.forEach(series => series.applyOptions({ visible }));
   state.forecastSeries[0].setData(center);
   state.forecastSeries[1].setData(upper);
   state.forecastSeries[2].setData(lower);
@@ -1548,7 +1618,7 @@ function renderMain(a, signal, forecast, mtf) {
   setText("fib50", fmt(a.fib.fib50));
   setText("fib618", fmt(a.fib.fib618));
 
-  setText("rr", "۱ به ۱ تا ۱ به ۳");
+  setText("rr", signal.sl && signal.tp3 ? "۱ به ۳" : "--");
 
   setText("forecastDirection", forecast.expected);
   setText("bullScore", fmt(a.bull, 0));
@@ -1558,7 +1628,7 @@ function renderMain(a, signal, forecast, mtf) {
   setText("structure", a.structure);
   setText("pattern", a.pattern);
   setText("volumeState", a.volume.text);
-  setText("momentum", a.macdHist > 0 ? "مثبت" : "منفی");
+  setText("momentum", a.macdHist > 0 ? "مثبت" : a.macdHist < 0 ? "منفی" : "خنثی");
   setText("adx", fmt(a.adx));
   setText("sweep", a.sweep);
 
@@ -1587,17 +1657,19 @@ function renderMain(a, signal, forecast, mtf) {
     bar.style.width = Math.min(100, signal.score) + "%";
   }
 
-  const riskPercent = 1;
-  const capital = Number(getValue(["capital", "balance"], 100));
+  const riskPercent = Number(getValue(["risk"], 1));
+  const capital = Number(state.paper.balance) || 1000;
   const riskUsd = capital * riskPercent / 100;
 
   const distance = signal.sl
     ? Math.abs(signal.entry - signal.sl)
     : 0;
 
-  const qty = distance > 0 ? riskUsd / distance : 0;
+  const riskQty = distance > 0 ? riskUsd / distance : 0;
+  const qty = signal.direction !== "NEUTRAL" && signal.entry > 0
+    ? Math.min(riskQty, capital / signal.entry) : 0;
 
-  setText("riskUsd", "$" + fmt(riskUsd));
+  setText("riskUsd", "$" + fmt(qty * distance));
   setText("qty", fmt(qty, 6));
   setText("notional", "$" + fmt(qty * signal.entry));
 
@@ -1608,12 +1680,13 @@ function renderMain(a, signal, forecast, mtf) {
       : "بدون سود قابل استفاده"
   );
 }
-
-/* =========================================
+   /* =========================================
    MARKET LOADING
    ========================================= */
 
 async function loadMarket() {
+  if (state.loading) return;
+  state.loading = true;
   try {
     const symbol = getSymbol();
     const interval = getInterval();
@@ -1650,10 +1723,14 @@ async function loadMarket() {
     renderMain(analysis, signal, forecast, mtf);
 
     state.lastSignal = signal;
+    applyChartOverlays();
 
     setText("status", "متصل و در حال تحلیل");
     setText("marketStatus", "داده بازار دریافت شد");
+    setText("connection", "اتصال برقرار · " + state.dataSource);
+    setText("source", state.dataSource);
     setText("lastUpdate", new Date().toLocaleTimeString());
+    setText("updated", new Date().toLocaleTimeString());
 
     renderPaper();
     connectSocket();
@@ -1663,11 +1740,14 @@ async function loadMarket() {
 
     setText("status", "خطا در دریافت داده بازار");
     setText("marketStatus", error.message);
+    setText("connection", "خطا در اتصال بازار");
 
     setText(
       "forecastSummary",
       "دریافت اطلاعات ناموفق بود. اتصال اینترنت یا نماد معاملاتی را بررسی کنید."
     );
+  } finally {
+    state.loading = false;
   }
 }
 
@@ -1676,34 +1756,34 @@ async function loadMarket() {
    ========================================= */
 
 function connectSocket() {
-  if (state.socket) {
-    try {
-      state.socket.close();
-    } catch (e) {}
-  }
-
+  if (state.socketRetry) { clearTimeout(state.socketRetry); state.socketRetry = null; }
+  if (state.socket) { try { state.socket.onclose = null; state.socket.close(); } catch (e) {} }
   const symbol = state.symbol.toLowerCase();
-
   try {
-    state.socket = new WebSocket(
-      `wss://stream.binance.com:9443/ws/${symbol}@ticker`
-    );
-
-    state.socket.onmessage = event => {
-      const data = JSON.parse(event.data);
-      const price = Number(data.c);
-
-      if (Number.isFinite(price)) {
-        state.price = price;
-        setText("price", fmt(price));
-      }
+    const socket = new WebSocket(`wss://stream.binance.com:9443/ws/${symbol}@ticker`);
+    state.socket = socket;
+    socket.onopen = () => { state.socketDelay = 1000; setText("connection", "اتصال برقرار · " + state.dataSource + " · قیمت زنده"); };
+    socket.onmessage = event => {
+      try {
+        const data = JSON.parse(event.data);
+        const price = Number(data.c);
+        if (Number.isFinite(price) && price > 0) {
+          state.price = price;
+          setText("price", fmt(price)); setText("current", fmt(price));
+          updatePaperPositions();
+        }
+      } catch (e) { console.warn("Invalid ticker message", e); }
     };
-
-    state.socket.onerror = () => {
-      console.warn("Live socket unavailable; REST data remains active");
+    socket.onerror = () => { try { socket.close(); } catch (e) {} };
+    socket.onclose = () => {
+      if (state.socket !== socket) return;
+      state.socketRetry = setTimeout(() => connectSocket(), state.socketDelay);
+      state.socketDelay = Math.min(state.socketDelay * 2, 30000);
     };
   } catch (e) {
     console.warn("WebSocket initialization failed", e);
+    state.socketRetry = setTimeout(connectSocket, state.socketDelay);
+    state.socketDelay = Math.min(state.socketDelay * 2, 30000);
   }
 }
 
@@ -1717,7 +1797,10 @@ function renderWatchlist() {
     "ETHUSDT",
     "SOLUSDT",
     "BNBUSDT",
-    "XRPUSDT"
+    "XRPUSDT",
+    "BNBUSDT",
+    "DOGEUSDT",
+    "SUIUSDT"
   ];
 
   const el = $("watchlist");
@@ -1749,7 +1832,7 @@ function startAuto() {
   if (state.timer) clearInterval(state.timer);
 
   state.timer = setInterval(() => {
-    if (state.auto) loadMarket();
+    if (state.auto && !document.hidden) loadMarket();
   }, 60000);
 }
 
@@ -1791,9 +1874,12 @@ function paperOpen() {
   }
 
   const capital = Number(state.paper.balance);
-  const risk = capital * 0.01;
+  const riskPercent = Number(getValue(["risk"], 1));
+  const risk = capital * riskPercent / 100;
   const distance = Math.abs(signal.entry - signal.sl);
-  const qty = distance > 0 ? risk / distance : 0;
+  const maxNotional = capital * 1.0;
+  const qty = distance > 0
+    ? Math.min(risk / distance, maxNotional / signal.entry) : 0;
 
   if (!qty || !Number.isFinite(qty)) {
     alert("حجم معامله قابل محاسبه نیست.");
@@ -1947,6 +2033,11 @@ function renderPaper() {
     });
   }
 
+  const realized = state.paper.history.reduce((sum, t) => sum + (Number(t.pnl) || 0), 0);
+  setText("initialBalance", "$" + fmt(state.paper.initialBalance || 1000));
+  setText("balance", "$" + fmt(state.paper.balance));
+  setText("pnl", (realized >= 0 ? "+$" : "-$") + fmt(Math.abs(realized)));
+  setText("openCount", String(state.paper.trades.length));
   setText("paperBalance", "$" + fmt(state.paper.balance));
   updatePaperPositions();
 }
@@ -1955,7 +2046,8 @@ function resetPaper() {
   if (!confirm("تمام معاملات و تاریخچه آزمایشی پاک شوند؟")) return;
 
   state.paper = {
-    balance: 100,
+    initialBalance: 1000,
+    balance: 1000,
     trades: [],
     history: []
   };
@@ -1970,179 +2062,51 @@ function resetPaper() {
    ========================================= */
 
 function backtestStrategy(candles, options) {
-  let balance = options.capital;
-  let peak = balance;
-  let maxDD = 0;
-
-  const trades = [];
-  const equity = [{
-    time: candles[100].time,
-    value: balance
-  }];
-
-  let grossWin = 0;
-  let grossLoss = 0;
-  let totalCosts = 0;
-  let longCount = 0;
-  let shortCount = 0;
-  let longPnl = 0;
-  let shortPnl = 0;
-
   const start = Math.max(100, candles.length - options.count);
-
+  let balance = options.capital, peak = balance, maxDD = 0;
+  const trades = [], equity = [{ time: candles[start].time, value: balance }];
+  let grossWin = 0, grossLoss = 0, totalCosts = 0, longCount = 0, shortCount = 0, longPnl = 0, shortPnl = 0;
   for (let i = start; i < candles.length - 2; i++) {
-    const history = candles.slice(0, i + 1);
-
     let a;
-
-    try {
-      a = calcAt(history);
-    } catch (e) {
-      continue;
-    }
-
+    try { a = calcAt(candles.slice(0, i + 1)); } catch (e) { continue; }
     const direction = a.direction;
-
-    if (direction === "NEUTRAL") continue;
-    if (a.confidence < 15 || a.adx < 12) continue;
-
-    const next = candles[i + 1];
-    const entry = next.open;
-
+    if (direction === "NEUTRAL" || a.confidence < 18 || a.adx < 15) continue;
+    const next = candles[i + 1], entry = next.open, side = direction === "LONG" ? 1 : -1;
     const distance = Math.max(a.atr * 1.5, entry * 0.002);
-    const side = direction === "LONG" ? 1 : -1;
-
     const riskMoney = balance * options.risk / 100;
-    const qty = riskMoney / distance;
-
+    const qty = Math.min(riskMoney / distance, balance / entry);
     if (!Number.isFinite(qty) || qty <= 0) continue;
-
-    const sl = entry - side * distance;
-    const tp = entry + side * distance * 2.5;
-
-    let exit = null;
-    let reason = "Open";
-    let exitIndex = i + 1;
-
-    for (let j = i + 1; j < candles.length; j++) {
+    const sl = entry - side * distance, tp = entry + side * distance * 2.5;
+    let exit = null, reason = "Time Exit", exitIndex = Math.min(i + 30, candles.length - 1);
+    for (let j = i + 1; j <= exitIndex; j++) {
       const c = candles[j];
-
-      const stopHit = side === 1
-        ? c.low <= sl
-        : c.high >= sl;
-
-      const targetHit = side === 1
-        ? c.high >= tp
-        : c.low <= tp;
-
-      if (stopHit) {
-        exit = sl;
-        reason = "SL";
-        exitIndex = j;
-        break;
-      }
-
-      if (targetHit) {
-        exit = tp;
-        reason = "TP";
-        exitIndex = j;
-        break;
-      }
-
-      if (j - i >= 30) {
-        exit = c.close;
-        reason = "Time Exit";
-        exitIndex = j;
-        break;
-      }
+      const stopHit = side === 1 ? c.low <= sl : c.high >= sl;
+      const targetHit = side === 1 ? c.high >= tp : c.low <= tp;
+      // Conservative intrabar assumption: if both levels are touched, stop is counted first.
+      if (stopHit) { exit = sl; reason = "SL"; exitIndex = j; break; }
+      if (targetHit) { exit = tp; reason = "TP"; exitIndex = j; break; }
+      if (j === exitIndex) exit = c.close;
     }
-
-    if (exit === null) {
-      exit = candles.at(-1).close;
-      reason = "End";
-      exitIndex = candles.length - 1;
-    }
-
-    const entryCost =
-      entry * qty * (options.fee + options.slip) / 100;
-
-    const exitCost =
-      exit * qty * (options.fee + options.slip) / 100;
-
-    const costs = entryCost + exitCost;
-
-    const gross = (exit - entry) * qty * side;
-    const net = gross - costs;
-
-    balance += net;
-    totalCosts += costs;
-
-    if (net > 0) grossWin += net;
-    else grossLoss += Math.abs(net);
-
-    if (side === 1) {
-      longCount++;
-      longPnl += net;
-    } else {
-      shortCount++;
-      shortPnl += net;
-    }
-
-    trades.push({
-      direction,
-      entry,
-      exit,
-      gross,
-      costs,
-      pnl: net,
-      reason,
-      time: candles[exitIndex].time
-    });
-
+    if (exit === null) { exit = candles[exitIndex].close; reason = "End"; }
+    const costRate = (options.fee + options.slip) / 100;
+    const costs = (entry * qty + exit * qty) * costRate;
+    const gross = (exit - entry) * qty * side, net = gross - costs;
+    balance += net; totalCosts += costs;
+    if (net > 0) grossWin += net; else grossLoss += Math.abs(net);
+    if (side === 1) { longCount++; longPnl += net; } else { shortCount++; shortPnl += net; }
+    trades.push({ direction, entry, exit, gross, costs, pnl: net, reason, time: candles[exitIndex].time });
     peak = Math.max(peak, balance);
-
-    const dd = peak > 0
-      ? (peak - balance) / peak * 100
-      : 0;
-
-    maxDD = Math.max(maxDD, dd);
-
-    equity.push({
-      time: candles[exitIndex].time,
-      value: balance
-    });
-
+    maxDD = Math.max(maxDD, peak > 0 ? (peak - balance) / peak * 100 : 0);
+    equity.push({ time: candles[exitIndex].time, value: balance });
     i = exitIndex - 1;
+    if (balance <= 0) break;
   }
-
   const wins = trades.filter(t => t.pnl > 0).length;
-  const losses = trades.filter(t => t.pnl <= 0).length;
-
-  const winRate = trades.length
-    ? wins / trades.length * 100
-    : 0;
-
-  const pf = grossLoss > 0
-    ? grossWin / grossLoss
-    : grossWin > 0 ? Infinity : 0;
-
-  return {
-    balance,
-    trades,
-    equity,
-    grossWin,
-    grossLoss,
-    totalCosts,
-    maxDD,
-    winRate,
-    pf,
-    longCount,
-    shortCount,
-    longPnl,
-    shortPnl,
-    returnPct:
-      (balance - options.capital) / options.capital * 100
-  };
+  const pf = grossLoss > 0 ? grossWin / grossLoss : grossWin > 0 ? Infinity : 0;
+  return { balance, trades, equity, grossWin, grossLoss, totalCosts, maxDD,
+    winRate: trades.length ? wins / trades.length * 100 : 0, pf,
+    longCount, shortCount, longPnl, shortPnl,
+    returnPct: (balance - options.capital) / options.capital * 100 };
 }
 
 /* =========================================
@@ -2166,6 +2130,8 @@ function runBacktest() {
     ) {
       throw new Error("مقادیر تنظیمات بک‌تست معتبر نیستند.");
     }
+
+    if (capital < 10 || !Number.isFinite(capital) || !Number.isFinite(risk) || risk > 3 || fee > 1 || slip > 1) throw new Error("سرمایه، ریسک، کارمزد یا لغزش خارج از محدوده مجاز است.");
 
     if (state.candles.length < 150) {
       throw new Error("داده کافی برای بک‌تست موجود نیست.");
@@ -2199,7 +2165,7 @@ function runBacktest() {
 
     setText(
       "btStatus",
-      `بک‌تست تمام شد؛ ${result.trades.length} معامله ثبت شد.`
+      `بک‌تست تمام شد؛ ${result.trades.length} معامله ثبت شد. ورود در کندل بعدی و برخورد هم‌زمان SL/TP با فرض محافظه‌کارانه SL محاسبه شده است.`
     );
 
     renderBacktestRows(result.trades);
@@ -2266,6 +2232,8 @@ function bindControls() {
 
   const reset = $("resetPaper2");
   if (reset) reset.addEventListener("click", resetPaper);
+  const resetAccount = $("resetPaper");
+  if (resetAccount) resetAccount.addEventListener("click", resetPaper);
 
   const bt = $("runBacktest");
   if (bt) bt.addEventListener("click", runBacktest);
@@ -2281,6 +2249,13 @@ function bindControls() {
   if (interval) {
     interval.addEventListener("change", loadMarket);
   }
+  ["showEMA9", "showEMA21", "showEMA50", "showVWAP", "showFib", "showSR", "showForecast", "showMarkers", "showStructure", "showFVG"].forEach(id => {
+    const input = $(id);
+    if (input) input.addEventListener("change", () => {
+      applyChartOverlays();
+      if (state.forecastSeries.length) state.forecastSeries.forEach(series => series.applyOptions({ visible: !$("showForecast") || $("showForecast").checked }));
+    });
+  });
 }
 
 /* =========================================
@@ -2301,6 +2276,7 @@ async function start() {
 }
 
 document.addEventListener("DOMContentLoaded", start);
+window.addEventListener("beforeunload", () => { if (state.timer) clearInterval(state.timer); if (state.socketRetry) clearTimeout(state.socketRetry); if (state.socket) state.socket.close(); });
    </script>
 </body>
 </html>
